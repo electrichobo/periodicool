@@ -1,0 +1,19 @@
+{
+  "magazine": "AARP The Magazine",
+  "query": "December 2024 January 2025",
+  "category": 7010,
+  "collected": "2026-12-01",
+  "releases": [
+    {
+      "title": "New.York.Magazine-30.December.2024-12.January.2025.[NulledPremium]",
+      "size": 63532000,
+      "publish_date": "2025-01-29T10:51:43Z",
+      "categories": [
+        7000,
+        7010,
+        107000,
+        107010
+      ]
+    }
+  ]
+}

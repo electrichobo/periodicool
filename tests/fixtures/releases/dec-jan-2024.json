@@ -1,0 +1,19 @@
+{
+  "magazine": "AARP The Magazine",
+  "query": "December 2023 January 2024",
+  "category": 7010,
+  "collected": "2026-12-01",
+  "releases": [
+    {
+      "title": "AARP.The.Magazine.December.2023.January.2024",
+      "size": 230194000,
+      "publish_date": "2024-04-12T23:06:57Z",
+      "categories": [
+        7000,
+        7010,
+        107000,
+        107010
+      ]
+    }
+  ]
+}

@@ -142,6 +142,17 @@ _DATE_RANGE = re.compile(
 )
 # The longest range still read as one issue; longer ones are collections.
 MAX_RANGE_DAYS = 35
+# A double issue across New Year, with a year on each month: "December 2025-January
+# 2026", "December.2023.January.2024", or both years last: "December-January 2022-2023".
+_MONTH_YEAR_RANGE = re.compile(
+    rf"\b(?P<m1>{_MONTH})\b\.?[\s\-,]+(?P<y1>{_YEAR})[\s\-,/&]+"
+    rf"(?P<m2>{_MONTH})\b\.?[\s\-,]+(?P<y2>{_YEAR})\b"
+    rf"|\b(?P<m1b>{_MONTH})\b\.?\s*[\-/&]\s*(?P<m2b>{_MONTH})\b\.?[\s\-,]+"
+    rf"(?P<y1b>{_YEAR})\s*[\-/]\s*(?P<y2b>{_YEAR})\b",
+    _I,
+)
+# Months from the first to the last month of one double or triple issue.
+MAX_RANGE_MONTHS = 2
 _MONTH_YEAR = re.compile(rf"\b({_MONTH})\b\.?[\s\-,]+({_YEAR})\b", _I)
 _ISO_YMD = re.compile(rf"\b({_YEAR})[\s\-](0[1-9]|1[0-2])[\s\-](0[1-9]|[12]\d|3[01])\b")
 _ISO_YM = re.compile(rf"\b({_YEAR})[\s\-](0[1-9]|1[0-2])\b(?![\s\-]\d)")
@@ -289,6 +300,19 @@ def _take_date_range(sc: _Scanner) -> tuple[date | None, str | None] | None:
     return None
 
 
+def _take_month_year_range(sc: _Scanner):
+    """(year, month, month_end) for one issue named by two months with a year each,
+    (None, reason) when the months are too far apart for one issue, or None."""
+    m = sc.take(_MONTH_YEAR_RANGE)
+    if m is None:
+        return None
+    m1, m2 = MONTHS[(m["m1"] or m["m1b"]).lower()], MONTHS[(m["m2"] or m["m2b"]).lower()]
+    y1, y2 = int(m["y1"] or m["y1b"]), int(m["y2"] or m["y2b"])
+    if not 0 < (y2 * 12 + m2) - (y1 * 12 + m1) <= MAX_RANGE_MONTHS:
+        return None, f"month range is not one issue {m.group(0)!r}"
+    return y1, m1, m2
+
+
 def _split_region(title: str, protect: int = 1) -> tuple[str, str | None]:
     """Pull a region phrase out of a title, but not from its first `protect` words
     (the first word, or the whole of a known title)."""
@@ -363,6 +387,11 @@ def parse_release(raw: str, titles=None) -> ParsedRelease:
             year, found["month"], found["day"] = start.year, start.month, start.day
         else:
             reasons.append(problem)
+    elif taken := _take_month_year_range(sc):
+        if taken[0] is None:
+            reasons.append(taken[1])
+        else:
+            year, found["month"], found["month_end"] = taken
     elif m := sc.take(_DAY_MONTH_YEAR):
         found["day"], found["month"] = int(m.group(1)), MONTHS[m.group(2).lower()]
         year = int(m.group(3))

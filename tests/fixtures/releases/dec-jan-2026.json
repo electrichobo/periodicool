@@ -1,0 +1,17 @@
+{
+  "magazine": "AARP The Magazine",
+  "query": "December 2025 January 2026",
+  "category": 7010,
+  "collected": "2026-12-01",
+  "releases": [
+    {
+      "title": "Franschhoek Life - December 2025-January 2026",
+      "size": 76901778,
+      "publish_date": "2026-01-02T15:49:28Z",
+      "categories": [
+        7010,
+        107010
+      ]
+    }
+  ]
+}

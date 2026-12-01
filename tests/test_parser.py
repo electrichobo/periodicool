@@ -496,3 +496,62 @@ def test_impossible_date_is_low_confidence(name):
     assert parsed.confidence == LOW
     assert any("impossible date" in r for r in parsed.reasons), parsed.reasons
     assert parsed.day is None
+
+
+# Double issues across New Year carry a year on each month (#4). Real names from
+# fixtures/releases/dec-jan-*.json.
+@pytest.mark.parametrize(
+    ("name", "title", "year"),
+    [
+        ("AARP.The.Magazine.December.2023.January.2024", "AARP The Magazine", 2023),
+        (
+            "Cosmopolitan.UK.December.2022-January.2023.HYBRiD.MAGAZiNE.eBook-PAPERCLiPS",
+            "Cosmopolitan",
+            2022,
+        ),
+        (
+            "Readers.Digest.December.2022-January.2023.HYBRiD.MAGAZiNE.eBook-PAPERCLiPS",
+            "Readers Digest",
+            2022,
+        ),
+        ("Franschhoek Life - December 2025-January 2026", "Franschhoek Life", 2025),
+        (
+            "What.Motorhome.December-January.2022-2023.HYBRiD.MAGAZiNE.eBook-PAPERCLiPS",
+            "What Motorhome",
+            2022,
+        ),
+    ],
+)
+def test_double_issue_across_new_year(name, title, year):
+    parsed = parse_release(name)
+    assert (parsed.title, parsed.year, parsed.month, parsed.month_end) == (title, year, 12, 1)
+    assert parsed.confidence == HIGH, parsed.reasons
+    assert name in ALL_NAMES
+
+
+@pytest.mark.parametrize(
+    ("name", "month_end"),
+    [
+        ("Foo Magazine December 2014 February 2015", 2),  # three months, still one issue
+        ("Foo Magazine Nov 2025 - Jan 2026", 1),
+    ],
+)
+def test_short_month_range_across_new_year(name, month_end):
+    parsed = parse_release(name)
+    assert (parsed.month_end, parsed.confidence) == (month_end, HIGH), parsed.reasons
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Foo Magazine January 2025 December 2026",  # a collection
+        "Foo Magazine January 2026 December 2025",  # backwards
+        "Foo Magazine December 2025 June 2026",  # too long for one issue
+        "Foo Magazine June-July 2022-2023",  # a year apart
+    ],
+)
+def test_month_range_that_is_not_one_issue(name):
+    parsed = parse_release(name)
+    assert parsed.confidence == LOW
+    assert parsed.month is None
+    assert any("not one issue" in r for r in parsed.reasons), parsed.reasons

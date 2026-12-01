@@ -1,0 +1,52 @@
+{
+  "magazine": "AARP The Magazine",
+  "query": "December 2022 January 2023",
+  "category": 7010,
+  "collected": "2026-12-01",
+  "releases": [
+    {
+      "title": "Cosmopolitan.UK.December.2022-January.2023.HYBRiD.MAGAZiNE.eBook-PAPERCLiPS",
+      "size": 131107000,
+      "publish_date": "2023-01-02T08:51:30Z",
+      "categories": [
+        7000,
+        7010,
+        107000,
+        107010
+      ]
+    },
+    {
+      "title": "Elle.US.December.2022-January.2023.HYBRiD.MAGAZiNE.eBook-PAPERCLiPS",
+      "size": 171188000,
+      "publish_date": "2023-01-05T15:58:51Z",
+      "categories": [
+        7000,
+        7010,
+        107000,
+        107010
+      ]
+    },
+    {
+      "title": "Readers.Digest.December.2022-January.2023.HYBRiD.MAGAZiNE.eBook-PAPERCLiPS",
+      "size": 119507000,
+      "publish_date": "2022-12-14T19:09:26Z",
+      "categories": [
+        7000,
+        7010,
+        107000,
+        107010
+      ]
+    },
+    {
+      "title": "What.Motorhome.December-January.2022-2023.HYBRiD.MAGAZiNE.eBook-PAPERCLiPS",
+      "size": 258178000,
+      "publish_date": "2023-05-27T19:09:46Z",
+      "categories": [
+        7000,
+        7010,
+        107000,
+        107010
+      ]
+    }
+  ]
+}

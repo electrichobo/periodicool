@@ -34,6 +34,11 @@ QUERIES = [
     ("tabletop-gaming", "Tabletop Gaming Magazine", "Tabletop Gaming"),
     ("people", "People", "People"),
     ("new-york-magazine", "New York Magazine", "New York Magazine"),
+    # Double issues across New Year, any title (#4). AARP The Magazine is one of them.
+    ("dec-jan-2023", "AARP The Magazine", "December 2022 January 2023"),
+    ("dec-jan-2024", "AARP The Magazine", "December 2023 January 2024"),
+    ("dec-jan-2025", "AARP The Magazine", "December 2024 January 2025"),
+    ("dec-jan-2026", "AARP The Magazine", "December 2025 January 2026"),
 ]
 
 ROOT = Path(__file__).resolve().parent.parent

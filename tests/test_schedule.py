@@ -370,3 +370,23 @@ def test_impossible_date_on_a_weekly_does_not_raise():
     result = identify(parse_release("People USA 31 February 2026"), BY_FIXTURE["people"])
     assert result.key is None
     assert not result.confident
+
+
+@pytest.mark.parametrize(
+    ("name", "key"),
+    [
+        ("AARP.The.Magazine.December.2023.January.2024", "2023-12"),
+        ("AARP The Magazine - December 2025-January 2026", "2025-12"),
+    ],
+)
+def test_bimonthly_double_issue_across_new_year(name, key):
+    result = identify(parse_release(name), BY_FIXTURE["dec-jan-2026"])
+    assert result.key == key
+    assert result.confident, result.reasons
+
+
+def test_monthly_double_issue_across_new_year_is_the_december_issue():
+    name = "American Cinematographer - December 2025-January 2026"
+    result = identify(parse_release(name), BY_FIXTURE["american-cinematographer"])
+    assert result.key == "2025-12"
+    assert result.confident, result.reasons

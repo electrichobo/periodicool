@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Fixed
+
+- A double issue across New Year, with a year on each month, was rejected as "conflicting years", so it was never grabbed. Names such as `December 2025-January 2026`, `December.2023.January.2024` and `December-January 2022-2023` now read as one issue, dated by the first month. Months more than two apart still wait for review. ([#4](https://github.com/electrichobo/periodicool/issues/4))
+
 ## [0.3.2] - 2026-12-01
 
 ### Added

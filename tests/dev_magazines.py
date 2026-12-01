@@ -72,6 +72,14 @@ NEW_YORK_MAGAZINE = _mag(
     anchor_date=date(2026, 10, 5),  # October 5th-October 18th 2026, a Monday
     publish_weekday=0,
 )
+# Bimonthly, December/January first; the fixtures dec-jan-* are any title with a
+# double issue across New Year.
+AARP = _mag(
+    "AARP The Magazine",
+    Frequency.BIMONTHLY,
+    Numbering.DATE,
+    anchor_date=date(2023, 12, 1),  # December 2023/January 2024
+)
 
 BY_FIXTURE = {
     "american-cinematographer": AMERICAN_CINEMATOGRAPHER,
@@ -84,4 +92,8 @@ BY_FIXTURE = {
     "tabletop-gaming": TABLETOP_GAMING,
     "people": PEOPLE,
     "new-york-magazine": NEW_YORK_MAGAZINE,
+    "dec-jan-2023": AARP,
+    "dec-jan-2024": AARP,
+    "dec-jan-2025": AARP,
+    "dec-jan-2026": AARP,
 }

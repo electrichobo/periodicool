@@ -1019,6 +1019,88 @@
    "match": true
   }
  },
+ "dec-jan-2023": {
+  "Cosmopolitan.UK.December.2022-January.2023.HYBRiD.MAGAZiNE.eBook-PAPERCLiPS": {
+   "title": "Cosmopolitan",
+   "region": "UK",
+   "year": 2022,
+   "month": 12,
+   "month_end": 1,
+   "quality": [
+    "hybrid"
+   ],
+   "group": "PAPERCLiPS",
+   "confidence": "high",
+   "match": false
+  },
+  "Elle.US.December.2022-January.2023.HYBRiD.MAGAZiNE.eBook-PAPERCLiPS": {
+   "title": "Elle",
+   "region": "USA",
+   "year": 2022,
+   "month": 12,
+   "month_end": 1,
+   "quality": [
+    "hybrid"
+   ],
+   "group": "PAPERCLiPS",
+   "confidence": "high",
+   "match": false
+  },
+  "Readers.Digest.December.2022-January.2023.HYBRiD.MAGAZiNE.eBook-PAPERCLiPS": {
+   "title": "Readers Digest",
+   "year": 2022,
+   "month": 12,
+   "month_end": 1,
+   "quality": [
+    "hybrid"
+   ],
+   "group": "PAPERCLiPS",
+   "confidence": "high",
+   "match": false
+  },
+  "What.Motorhome.December-January.2022-2023.HYBRiD.MAGAZiNE.eBook-PAPERCLiPS": {
+   "title": "What Motorhome",
+   "year": 2022,
+   "month": 12,
+   "month_end": 1,
+   "quality": [
+    "hybrid"
+   ],
+   "group": "PAPERCLiPS",
+   "confidence": "high",
+   "match": false
+  }
+ },
+ "dec-jan-2024": {
+  "AARP.The.Magazine.December.2023.January.2024": {
+   "title": "AARP The Magazine",
+   "year": 2023,
+   "month": 12,
+   "month_end": 1,
+   "confidence": "high",
+   "match": true
+  }
+ },
+ "dec-jan-2025": {
+  "New.York.Magazine-30.December.2024-12.January.2025.[NulledPremium]": {
+   "title": "New York Magazine",
+   "year": 2024,
+   "month": 12,
+   "day": 30,
+   "confidence": "high",
+   "match": false
+  }
+ },
+ "dec-jan-2026": {
+  "Franschhoek Life - December 2025-January 2026": {
+   "title": "Franschhoek Life",
+   "year": 2025,
+   "month": 12,
+   "month_end": 1,
+   "confidence": "high",
+   "match": false
+  }
+ },
  "fortean-times": {
   "14 - MAGAZINE Fortean.Times-November.2016.pdf.par2 - 1752 MB usenet-space-cowboys.online": {
    "title": "Fortean Times",
