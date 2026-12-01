@@ -2,8 +2,9 @@
 
 SABnzbd usually serves other apps too. This client only ever calls:
 `version` and `get_cats` (read), `addfile` (into our category), `queue`
-and `history` filtered to our category and our job IDs, and `delete` for one
-of our job IDs after confirming it is in our category. Responses are
+and `history` (including the archive) filtered to our category and our job IDs,
+`delete` for one of our job IDs after confirming it is in our category, and
+`get_config` for the two history retention settings only (read). Responses are
 filtered again here, so a job that is not ours is never returned or removed.
 """
 
@@ -29,6 +30,10 @@ Transport = Callable[[str, str, dict, bytes | None, float], tuple[int, bytes]]
 
 _DOWNLOADING = {"downloading", "fetching", "grabbing", "propagating", "checking"}
 _POST = {"verifying", "repairing", "extracting", "moving", "running", "queued", "quickcheck"}
+# History retention that drops finished jobs before PeriodiCool can import them.
+# Archiving is fine: archived jobs are looked up too.
+_RETENTION_KEYS = ("history_retention_option", "history_retention_number")
+SMALL_HISTORY = 50
 
 
 def _urllib_transport(method, url, headers, body, timeout):
@@ -164,11 +169,17 @@ class SabnzbdClient:
                     size_left_bytes=_mb(slot.get("mbleft")),
                     time_left_s=_duration(slot.get("timeleft")),
                 )
-        history = self._call(
-            {"mode": "history", "cat": category, "category": category, "nzo_ids": ids}
-        )
-        for slot in history.get("history", {}).get("slots", []):
+        slots = self._history(category, ids)
+        # SABnzbd leaves archived jobs out of history unless asked for the archive,
+        # which then holds only archived jobs.
+        missing = wanted - out.keys() - {s.get("nzo_id") for s in slots}
+        if missing:
+            archived = self._history(category, ",".join(sorted(missing)), archive=True)
+            slots += [{**s, "_archived": True} for s in archived]
+        for slot in slots:
             if slot.get("nzo_id") not in wanted or slot.get("category") != category:
+                continue
+            if slot["nzo_id"] in out and out[slot["nzo_id"]].in_history:
                 continue
             raw = str(slot.get("status", ""))
             if raw.lower() == "completed":
@@ -189,8 +200,34 @@ class SabnzbdClient:
                 size_bytes=_int(slot.get("bytes")),
                 size_left_bytes=0,
                 in_history=True,
+                archived=bool(slot.get("_archived")),
             )
         return list(out.values())
+
+    def _history(self, category: str, ids: str, archive: bool = False) -> list[dict]:
+        params = {"mode": "history", "cat": category, "category": category, "nzo_ids": ids}
+        if archive:
+            params["archive"] = 1
+        return list(self._call(params).get("history", {}).get("slots", []))
+
+    def history_warning(self) -> str | None:
+        """Why SABnzbd's history retention can lose our finished jobs, or None."""
+        found = {}
+        for key in _RETENTION_KEYS:
+            data = self._call({"mode": "get_config", "section": "misc", "keyword": key})
+            found[key] = _find(data, key)
+        option, number = found["history_retention_option"], _int(found["history_retention_number"])
+        if option == "all-delete":
+            return (
+                "SABnzbd's history retention deletes every finished job straight away, "
+                "so PeriodiCool may not see a download finish and cannot import it."
+            )
+        if option == "number-delete" and number is not None and number < SMALL_HISTORY:
+            return (
+                f"SABnzbd's history retention keeps only {number} finished jobs, "
+                "so a download can drop out of history before PeriodiCool imports it."
+            )
+        return None
 
     def remove(self, job_id: str, category: str) -> bool:
         # Look the job up through the category-filtered calls first: if it is not ours,
@@ -198,6 +235,8 @@ class SabnzbdClient:
         found = [s for s in self.jobs([job_id], category) if s.job_id == job_id]
         if not found:
             return False
+        if found[0].archived:
+            return True  # already out of SABnzbd's history; nothing left to remove
         if found[0].in_history:
             # History entry only; files of a finished job stay where they are.
             params = {"mode": "history", "name": "delete", "value": job_id, "del_files": 0}
@@ -206,6 +245,22 @@ class SabnzbdClient:
             params = {"mode": "queue", "name": "delete", "value": job_id, "del_files": 1}
         self._call(params)
         return True
+
+
+def _find(data, key):
+    """The value of `key` anywhere in a get_config answer, whose nesting varies."""
+    if isinstance(data, dict):
+        if key in data and not isinstance(data[key], dict | list):
+            return data[key]
+        values = data.values()
+    elif isinstance(data, list):
+        values = data
+    else:
+        return None
+    for value in values:
+        if (hit := _find(value, key)) is not None:
+            return hit
+    return None
 
 
 def _priority(value) -> int:

@@ -154,6 +154,13 @@ Handoff notes between sessions. Read at the start, update at the end.
     - `23.30.December.2013` and `May.1.4.TruePDF-2017` stay low confidence.
   - **v0.3.1 tagged 2026-11-08** with this fix.
 - **GitHub releases, 2026-11-08:** `release.yml` gains a `github-release` job after the image: it publishes a release for the tag, with notes from `scripts/release_notes.py` (that version's CHANGELOG section; it fails if there is none, so date the section before tagging). Run by hand from the Actions tab on main with a tag, it only publishes that release and builds no image; older tags have no release unless run this way. Rerunning edits the existing release. The workflow itself has not run yet.
+- **Issues #3 and #6, 2026-12-01 (GitHub reports from one user, both with suggested fixes):**
+  - **#3:** `ProwlarrClient._get` sends `Accept: GRAB_ACCEPT` (NZB, torrent, `*/*`) for `kind="grab"`; other calls still ask for JSON or XML. `FakeNewznab.check_accept` answers 406 like NZBHydra2.
+  - **#6:** `SabnzbdClient.jobs` asks `mode=history&archive=1` for job IDs not found in the queue or history (SABnzbd's archive is separate from history). `JobState.archived`; `remove()` deletes nothing for an archived job. Based on the reporter's reading of SABnzbd 5.1.3's code; not tried against a real SABnzbd here.
+  - **Missing jobs:** `downloads.MISSING_GRACE` (10 minutes, kept in memory in `_missing_since`) before a missing job becomes `removed`; meanwhile `client_status` reads "Not found in the client". A restart of PeriodiCool starts the wait over (only delays). `tests/conftest.py` clears it per test.
+  - **Retention warning:** `SabnzbdClient.history_warning()` reads only `history_retention_option` and `history_retention_number` (`get_config`, misc, by keyword). Warns for `all-delete`, and `number-delete` under 50. Archive options no longer need a warning. Shown in the entry's Test toast and in System, Test connections.
+  - Dockerfile: plain `COPY` plus `RUN chmod`, so it builds without BuildKit (from #3's comment).
+  - Not released yet. The issues are still open on GitHub.
 
 ## Next
 

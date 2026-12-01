@@ -802,7 +802,10 @@ def _check_client(request, session, row: DownloadClient) -> str:
         return f"{row.name}: both folders are ready."
     version = client.check(row.category)
     label = sources.CLIENT_KINDS.get(row.kind, row.kind)
-    return f"{row.name}: {label} {version} answered, and the category {row.category!r} exists."
+    text = f"{row.name}: {label} {version} answered, and the category {row.category!r} exists."
+    if hasattr(client, "history_warning") and (warning := client.history_warning()):
+        text += f" Warning: {warning} Set History Retention to keep or archive jobs."
+    return text
 
 
 @router.post("/settings/downloads/test")

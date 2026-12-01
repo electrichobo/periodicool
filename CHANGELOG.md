@@ -8,6 +8,14 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 - Each version tag now also publishes a GitHub release, with that version's notes from this file. Use Watch, Custom, Releases on GitHub to hear about new versions.
 
+### Fixed
+
+- Grabbing an NZB from an indexer that checks what the request accepts (NZBHydra2 in its default proxy mode) failed with 406 "No acceptable representation". Grabs now ask for an NZB or torrent file. ([#3](https://github.com/electrichobo/periodicool/issues/3))
+- With SABnzbd set to archive finished jobs, every grab downloaded but never imported: PeriodiCool did not look in the archive and marked the job removed. It now finds archived jobs. ([#6](https://github.com/electrichobo/periodicool/issues/6))
+- A job the download client stops listing now counts as removed only after 10 minutes, so a client restart no longer drops a download.
+- Test on a SABnzbd entry, and Test connections on the System page, now warn when SABnzbd's history retention deletes finished jobs (delete all, or keep only a few), since those downloads can be lost before import.
+- The Docker image also builds without BuildKit.
+
 ## [0.3.1] - 2026-11-08
 
 ### Fixed

@@ -47,6 +47,8 @@ class FakeSab:
         self.added = []  # (category, nzbname, body)
         self.queue = {}  # nzo_id -> slot
         self.history = {}
+        self.archive = {}  # what SABnzbd moved out of history
+        self.config = {"history_retention_option": "all", "history_retention_number": "1"}
         self.deleted = []  # (mode, nzo_id, del_files)
         self.priorities = []  # priority sent with each addfile
         self._ids = itertools.count(1)
@@ -62,6 +64,9 @@ class FakeSab:
             "storage": storage,
             "fail_message": fail_message,
         }
+
+    def archive_job(self, job_id):
+        self.archive[job_id] = self.history.pop(job_id)
 
     def __call__(self, method, url, headers, body, timeout):
         q = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlsplit(url).query).items()}
@@ -100,6 +105,14 @@ class FakeSab:
             slots = [*self.queue.values(), FOREIGN_QUEUE]
             return 200, json.dumps({"queue": {"slots": slots}}).encode()
         if mode == "history":
-            slots = [*self.history.values(), FOREIGN_HISTORY]
+            # Like SABnzbd: archive=1 returns only archived jobs, and history leaves them out.
+            if q.get("archive") == "1":
+                slots = [*self.archive.values(), {**FOREIGN_HISTORY, "nzo_id": "SABnzbd_nzo_old"}]
+            else:
+                slots = [*self.history.values(), FOREIGN_HISTORY]
             return 200, json.dumps({"history": {"slots": slots}}).encode()
+        if mode == "get_config":
+            assert q.get("section") == "misc" and q.get("keyword") in self.config
+            value = self.config[q["keyword"]]
+            return 200, json.dumps({"config": {"misc": {q["keyword"]: value}}}).encode()
         return 200, json.dumps({"status": False, "error": f"unexpected mode {mode}"}).encode()

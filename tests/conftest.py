@@ -53,3 +53,13 @@ def client(settings: Settings):
         )
         c.headers["X-CSRF-Token"] = csrf_of(c, "/ui-kit")
         yield c
+
+
+@pytest.fixture(autouse=True)
+def _fresh_missing_clock():
+    """Jobs a download client stopped listing are remembered in memory; tests reuse job IDs."""
+    from periodicool import downloads
+
+    downloads._missing_since.clear()
+    yield
+    downloads._missing_since.clear()

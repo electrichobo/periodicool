@@ -33,6 +33,7 @@ class JobState:
     size_left_bytes: int | None = None
     time_left_s: int | None = None
     in_history: bool = False  # finished (or failed) rather than still in the queue
+    archived: bool = False  # SABnzbd moved it from history to its archive
 
 
 class ClientError(Exception):

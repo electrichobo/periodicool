@@ -1,7 +1,7 @@
 """Grab, monitor, import and failure handling, end to end against fakes. No network."""
 
 import json
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -314,7 +314,10 @@ def test_removed_job_is_not_blocklisted(env):
     e = env
     g = downloads.grab(e.session, seen(e, L311)[L311], e.prowlarr, e.sab, TODAY).grab
     e.fake_s.queue.clear()
-    r = downloads.monitor(e.session, e.sab, e.settings, e.prowlarr, TODAY)
+    start = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
+    downloads.monitor(e.session, e.sab, e.settings, e.prowlarr, TODAY, now=start)
+    later = start + downloads.MISSING_GRACE
+    r = downloads.monitor(e.session, e.sab, e.settings, e.prowlarr, TODAY, now=later)
     assert r.removed == [g] and g.status is GrabStatus.REMOVED
     assert e.session.scalars(select(BlockedRelease)).all() == []
     assert issue(e).status is IssueStatus.WANTED
@@ -517,3 +520,93 @@ def test_missing_download_path_explains_the_mount(env):
     assert g.status is GrabStatus.REVIEW
     assert "/data/complete/mags/Not.Mounted" in g.error and "same path the client" in g.error
     assert "path_map" not in g.error and "Retry import" in g.error
+
+
+# SABnzbd archiving and jobs that go missing (#6)
+
+
+def test_sab_finds_an_archived_job():
+    fake = FakeSab()
+    client = SabnzbdClient(SAB_URL, SAB_KEY, transport=fake, min_interval=0)
+    job = client.add_nzb(make_nzb("a.pdf"), "Linux 311", "mags")
+    fake.complete(job, "/data/complete/mags/Linux 311")
+    fake.archive_job(job)
+    [state] = client.jobs([job], "mags")
+    assert state.status is JobStatus.COMPLETED and state.archived and state.in_history
+    assert state.storage_path == "/data/complete/mags/Linux 311"
+    archive_call = fake.calls[-1]["query"]
+    assert archive_call["archive"] == "1" and archive_call["nzo_ids"] == job
+    # Someone else's archived job never comes back.
+    assert client.jobs(["SABnzbd_nzo_old"], "mags") == []
+
+
+def test_sab_asks_the_archive_only_for_jobs_it_did_not_find():
+    fake = FakeSab()
+    client = SabnzbdClient(SAB_URL, SAB_KEY, transport=fake, min_interval=0)
+    job = client.add_nzb(make_nzb("a.pdf"), "Linux 311", "mags")
+    client.jobs([job], "mags")
+    assert not any(c["query"].get("archive") for c in fake.calls)
+
+
+def test_removing_an_archived_job_deletes_nothing():
+    fake = FakeSab()
+    client = SabnzbdClient(SAB_URL, SAB_KEY, transport=fake, min_interval=0)
+    job = client.add_nzb(make_nzb("a.pdf"), "Linux 311", "mags")
+    fake.complete(job, "/data/complete/mags/Linux 311")
+    fake.archive_job(job)
+    assert client.remove(job, "mags") is True
+    assert fake.deleted == []
+
+
+@pytest.mark.parametrize(
+    ("option", "number", "warns"),
+    [
+        ("all", "1", False),
+        ("all-archive", "1", False),
+        ("days-delete", "1", False),
+        ("number-archive", "5", False),
+        ("all-delete", "1", True),
+        ("number-delete", "10", True),
+        ("number-delete", "500", False),
+    ],
+)
+def test_sab_history_retention_warning(option, number, warns):
+    fake = FakeSab()
+    fake.config = {"history_retention_option": option, "history_retention_number": number}
+    client = SabnzbdClient(SAB_URL, SAB_KEY, transport=fake, min_interval=0)
+    assert bool(client.history_warning()) is warns
+    assert all(c["query"]["mode"] == "get_config" for c in fake.calls)
+
+
+def test_archived_job_is_imported(env):
+    e = env
+    g = downloads.grab(e.session, seen(e, L311)[L311], e.prowlarr, e.sab, TODAY).grab
+    finish(e, g, {"Linux311.pdf": b"magazine"})
+    e.fake_s.archive_job(g.job_id)
+    r = downloads.monitor(e.session, e.sab, e.settings, e.prowlarr, TODAY)
+    assert r.removed == [] and r.imported == [g]
+    assert g.status is GrabStatus.IMPORTED
+
+
+def test_missing_job_waits_before_it_counts_as_removed(env):
+    e = env
+    g = downloads.grab(e.session, seen(e, L311)[L311], e.prowlarr, e.sab, TODAY).grab
+    job = e.fake_s.queue.pop(g.job_id)
+    start = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
+    r = downloads.monitor(e.session, e.sab, e.settings, e.prowlarr, TODAY, now=start)
+    assert r.removed == [] and g.status is not GrabStatus.REMOVED
+    assert g.client_status == "Not found in the client"
+    # Back again (a client restart): the wait starts over.
+    e.fake_s.queue[g.job_id] = job
+    later = start + downloads.MISSING_GRACE
+    downloads.monitor(e.session, e.sab, e.settings, e.prowlarr, TODAY, now=later)
+    assert g.status is not GrabStatus.REMOVED and g.client_status == "Queued"
+    e.fake_s.queue.clear()
+    downloads.monitor(e.session, e.sab, e.settings, e.prowlarr, TODAY, now=later)
+    almost = later + downloads.MISSING_GRACE - timedelta(seconds=1)
+    r = downloads.monitor(e.session, e.sab, e.settings, e.prowlarr, TODAY, now=almost)
+    assert r.removed == []
+    r = downloads.monitor(
+        e.session, e.sab, e.settings, e.prowlarr, TODAY, now=later + downloads.MISSING_GRACE
+    )
+    assert r.removed == [g] and g.status is GrabStatus.REMOVED

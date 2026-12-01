@@ -100,7 +100,11 @@ def test_vanished_job_records_removed(env):
     e = env
     g = downloads.grab(e.session, seen(e, L311)[L311], e.prowlarr, e.sab, TODAY).grab
     e.fake_s.queue.clear()
-    downloads.monitor(e.session, e.sab, e.settings, e.prowlarr, TODAY)
+    start = datetime(2026, 12, 1, 12, 0, tzinfo=UTC)
+    downloads.monitor(e.session, e.sab, e.settings, e.prowlarr, TODAY, now=start)
+    assert HistoryEvent.DOWNLOAD_REMOVED not in events(e.session, grab_id=g.id)
+    later = start + downloads.MISSING_GRACE
+    downloads.monitor(e.session, e.sab, e.settings, e.prowlarr, TODAY, now=later)
     assert events(e.session, grab_id=g.id)[-1] is HistoryEvent.DOWNLOAD_REMOVED
 
 

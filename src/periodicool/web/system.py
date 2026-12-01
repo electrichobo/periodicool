@@ -137,6 +137,15 @@ def health_connections(request: Request) -> HTMLResponse:
                 checks.append(
                     health.Check(sab.display_name, "ok", f"Version {version}; category exists.")
                 )
+                if hasattr(sab, "history_warning") and (warning := sab.history_warning()):
+                    checks.append(
+                        health.Check(
+                            f"{sab.display_name} history",
+                            "warn",
+                            warning,
+                            "In SABnzbd, set History Retention to keep or archive jobs.",
+                        )
+                    )
             except Exception as exc:  # noqa: BLE001
                 checks.append(
                     health.Check(

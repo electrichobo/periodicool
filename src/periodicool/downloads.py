@@ -19,7 +19,7 @@ import re
 import shutil
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from sqlalchemy import or_, select
@@ -596,17 +596,27 @@ def map_path(remote: str, path_map: list) -> str:
     return str(Path(best[1]) / rest) if rest else best[1]
 
 
-def monitor(session: Session, clients, settings: Settings, prowlarr, today: date) -> MonitorResult:
+# A job the client no longer lists counts as removed only after this long, so a
+# client restart or a slow history does not drop a download. Kept in memory: after
+# a restart of PeriodiCool the wait starts again, which only delays a removal.
+MISSING_GRACE = timedelta(minutes=10)
+_missing_since: dict[str, datetime] = {}
+
+
+def monitor(
+    session: Session, clients, settings: Settings, prowlarr, today: date, now=None
+) -> MonitorResult:
     """Ask each enabled download client about PeriodiCool's own jobs on it, then
     import, fail or retry. `clients` is a sources.Sources or one client."""
     result = MonitorResult()
+    now = now or datetime.now(UTC)
     for client in _download_clients(clients):
-        _monitor_client(session, client, clients, settings, prowlarr, today, result)
+        _monitor_client(session, client, clients, settings, prowlarr, today, result, now)
     session.flush()
     return result
 
 
-def _monitor_client(session, client, clients, settings, prowlarr, today, result) -> None:
+def _monitor_client(session, client, clients, settings, prowlarr, today, result, now) -> None:
     row_id = getattr(client, "row_id", None)
     owner = Grab.client_id == row_id if row_id is not None else Grab.client == client.name
     active = list(session.scalars(select(Grab).where(owner, Grab.status.in_(ACTIVE_GRAB))))
@@ -621,11 +631,17 @@ def _monitor_client(session, client, clients, settings, prowlarr, today, result)
                 if g.status is GrabStatus.COMPLETED and g.storage_path:
                     _import(session, g, settings, prowlarr, clients, today, result)
                     continue
+                since = _missing_since.setdefault(g.job_id, now)
+                if now - since < MISSING_GRACE:
+                    g.client_status = "Not found in the client"
+                    continue
+                _missing_since.pop(g.job_id, None)
                 g.status, g.error = GrabStatus.REMOVED, "job no longer in the download client"
                 _issue_wanted(session, g)
                 history.record_grab(session, HistoryEvent.DOWNLOAD_REMOVED, g, reason=g.error)
                 result.removed.append(g)
                 continue
+            _missing_since.pop(g.job_id, None)
             g.client_status, g.progress = state.client_status, state.progress
             if state.size_bytes is not None:
                 g.size_bytes = state.size_bytes

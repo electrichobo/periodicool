@@ -647,3 +647,14 @@ def test_webhook_connection_add_edit_test_and_delete(client):
     client.post(f"/settings/connect/{row_id}/delete")
     with session(client) as s:
         assert s.scalars(select(Notification)).all() == []
+
+
+def test_connection_test_warns_when_sab_deletes_history(client, fakes):
+    _, fake_s = fakes
+    fake_s.config["history_retention_option"] = "all-delete"
+    with session(client) as s:
+        sab = s.scalars(select(DownloadClient)).one().id
+    text = toast(client.post(f"/settings/downloads/{sab}/test"))["text"]
+    assert "answered" in text and "Warning:" in text and "History Retention" in text
+    page = client.post("/system/health/connections").text
+    assert "history retention deletes every finished job" in page
