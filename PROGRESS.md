@@ -160,7 +160,7 @@ Handoff notes between sessions. Read at the start, update at the end.
   - **Missing jobs:** `downloads.MISSING_GRACE` (10 minutes, kept in memory in `_missing_since`) before a missing job becomes `removed`; meanwhile `client_status` reads "Not found in the client". A restart of PeriodiCool starts the wait over (only delays). `tests/conftest.py` clears it per test.
   - **Retention warning:** `SabnzbdClient.history_warning()` reads only `history_retention_option` and `history_retention_number` (`get_config`, misc, by keyword). Warns for `all-delete`, and `number-delete` under 50. Archive options no longer need a warning. Shown in the entry's Test toast and in System, Test connections.
   - Dockerfile: plain `COPY` plus `RUN chmod`, so it builds without BuildKit (from #3's comment).
-  - Not released yet. The issues are still open on GitHub.
+  - **v0.3.2 tagged 2026-12-01** with these fixes and the GitHub release job. The issues are still open on GitHub.
 
 ## Next
 
