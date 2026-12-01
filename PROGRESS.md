@@ -164,7 +164,7 @@ Handoff notes between sessions. Read at the start, update at the end.
 - **Issue #4, 2026-12-01: double issues across New Year:**
   - `parser._MONTH_YEAR_RANGE`: `Month YYYY[-]Month YYYY` or `Month-Month YYYY-YYYY`. One issue when the last month is 1 to `MAX_RANGE_MONTHS` (2) after the first: `year` and `month` from the first, `month_end` from the last. Otherwise "month range is not one issue" and no month. Tried right after the day-level date range.
   - Real names from four Prowlarr searches (fixtures `dec-jan-2023` to `dec-jan-2026`, magazine AARP The Magazine, bimonthly, in `tests/dev_magazines.py`). No existing fixture parse changed. `identify` needed no change: bimonthly keys `2023-12`, and a monthly reads the December issue.
-  - Not released yet. #4 is still open on GitHub; #5 (Thanksgiving) is left.
+  - **v0.3.3 tagged 2026-12-01** with this fix. #4 is still open on GitHub; #5 (Thanksgiving) is left.
 
 ## Next
 

@@ -4,6 +4,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-01
+
 ### Fixed
 
 - A double issue across New Year, with a year on each month, was rejected as "conflicting years", so it was never grabbed. Names such as `December 2025-January 2026`, `December.2023.January.2024` and `December-January 2022-2023` now read as one issue, dated by the first month. Months more than two apart still wait for review. ([#4](https://github.com/electrichobo/periodicool/issues/4))
@@ -261,7 +263,8 @@ First release.
 - File names PeriodiCool writes are read back correctly: tracked titles are recognized first, so "2600 - The Hacker Quarterly - 2026-Autumn" no longer loses its leading number, and year-first season labels parse. Agreeing clues in a name (an issue number that fits the month) are noted and preferred when ranking releases.
 - Migrations run with SQLite foreign keys off, so rebuilding a table can no longer cascade-delete rows in other tables.
 
-[Unreleased]: https://github.com/electrichobo/periodicool/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/electrichobo/periodicool/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/electrichobo/periodicool/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/electrichobo/periodicool/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/electrichobo/periodicool/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/electrichobo/periodicool/compare/v0.2.2...v0.3.0
