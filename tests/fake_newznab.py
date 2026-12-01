@@ -55,11 +55,13 @@ class FakeNewznab:
         self.rss_titles = []
         self.fail_with = None
         self.nzb = FakeProwlarr().nzb
+        # NZBHydra2 in proxy mode: an NZB only to a request that accepts one.
+        self.check_accept = False
 
     def __call__(self, url, headers, timeout):
         parts = urllib.parse.urlsplit(url)
         query = {k: v[0] for k, v in urllib.parse.parse_qs(parts.query).items()}
-        self.calls.append({"url": url, "path": parts.path, "query": query})
+        self.calls.append({"url": url, "path": parts.path, "query": query, "headers": headers})
         if self.fail_with:
             status, body = self.fail_with
             self.fail_with = None
@@ -72,5 +74,8 @@ class FakeNewznab:
             titles = self.search_titles if "q" in query else self.rss_titles
             return 200, items_xml(titles, torznab=self.torznab)
         if parts.path.startswith("/getnzb/"):
+            accept = headers.get("Accept", "*/*")
+            if self.check_accept and not ("application/x-nzb" in accept or "*/*" in accept):
+                return 406, b'{"error":"Not Acceptable","message":"No acceptable representation"}'
             return 200, self.nzb
         return 404, b"not found"

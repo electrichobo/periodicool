@@ -185,3 +185,30 @@ def test_real_transport_sends_our_user_agent_and_never_follows(monkeypatch):
     assert seen["ua"] == USER_AGENT and status == 302 and headers["Location"] == "https://x.test/"
     assert any(isinstance(h, module._NoRedirect) for h in module._OPENER.handlers)
     assert urllib.request  # the opener replaces urllib's redirect handler
+
+
+# A grab asks for the file it downloads (#3: NZBHydra2 answered 406 to JSON/XML).
+
+
+def test_grab_accepts_an_nzb_and_searches_still_ask_for_json():
+    from periodicool.prowlarr import GRAB_ACCEPT
+
+    fake = FakeProwlarr()
+    client = ProwlarrClient(URL, KEY, transport=fake, min_interval=0)
+    client.indexers()
+    assert fake.calls[-1]["headers"]["Accept"] == "application/json, application/xml"
+    client.fetch_nzb(f"{URL}/1/download?link=abc")
+    accept = fake.calls[-1]["headers"]["Accept"]
+    assert accept == GRAB_ACCEPT
+    assert "application/x-nzb" in accept and "application/x-bittorrent" in accept
+
+
+def test_newznab_grab_from_a_server_that_checks_accept():
+    from fake_newznab import NZ_KEY, NZ_URL, FakeNewznab
+    from periodicool.newznab import NewznabClient
+
+    fake = FakeNewznab()
+    fake.check_accept = True
+    client = NewznabClient(NZ_URL, NZ_KEY, transport=fake, min_interval=0)
+    assert b"<nzb" in client.fetch_nzb(f"{NZ_URL}/getnzb/1.nzb")
+    assert "application/x-nzb" in fake.calls[-1]["headers"]["Accept"]

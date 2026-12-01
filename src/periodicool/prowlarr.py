@@ -31,6 +31,9 @@ Transport = Callable[[str, dict, float], tuple[int, bytes]]
 CallHook = Callable[..., None]
 
 
+GRAB_ACCEPT = "application/x-nzb, application/x-bittorrent, */*"
+
+
 class ProwlarrError(Exception):
     pass
 
@@ -188,7 +191,10 @@ class ProwlarrClient:
             wait = self.min_interval - (self._clock() - self._last)
             if wait > 0:
                 self._sleep(wait)
-        headers = {"Accept": "application/json, application/xml"}
+        # A grab downloads a file; an indexer that checks Accept (NZBHydra2) refuses
+        # an NZB to a request that only takes JSON or XML.
+        accept = GRAB_ACCEPT if kind == "grab" else "application/json, application/xml"
+        headers = {"Accept": accept}
         if key_in_query:
             params = [*params, ("apikey", self._key)]
         else:
