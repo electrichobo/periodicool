@@ -31,7 +31,9 @@ COPY src ./src
 RUN pip install -c requirements.lock . \
     && cd / && rm -rf /build
 
-COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/periodicool-entrypoint
+# Plain COPY and chmod, so the image also builds without BuildKit.
+COPY docker/entrypoint.sh /usr/local/bin/periodicool-entrypoint
+RUN chmod 755 /usr/local/bin/periodicool-entrypoint
 
 WORKDIR /config
 VOLUME ["/config"]
