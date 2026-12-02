@@ -130,6 +130,8 @@ class Magazine(Base):
     issn: Mapped[str | None] = mapped_column(String(9))
     # Issues usually go on sale this many days before their cover date.
     on_sale_days: Mapped[int | None]
+    # Issues named instead of dated, lowercase name to month: {"thanksgiving": 11}.
+    issue_names: Mapped[dict[str, int]] = mapped_column(JSON, default=dict, server_default="{}")
 
     format_profile: Mapped[FormatProfile | None] = relationship()
     issues: Mapped[list[Issue]] = relationship(
@@ -144,6 +146,7 @@ class Magazine(Base):
             languages=tuple(self.languages or ("english",)),
             filler_optional=True if self.filler_optional is None else self.filler_optional,
             special_prefix=True if self.special_prefix is None else self.special_prefix,
+            issue_names=tuple(sorted((self.issue_names or {}).items())),
         )
 
 

@@ -29,6 +29,9 @@ class TitleSpec:
     filler_optional: bool = True
     # False for generic titles: "People Wellness Special" is not taken as People.
     special_prefix: bool = True
+    # Issues named instead of dated: (("thanksgiving", 11),) reads "Thanksgiving 2026"
+    # after the title as the November 2026 issue.
+    issue_names: tuple[tuple[str, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -90,13 +93,22 @@ class TitleIndex:
 
     def __init__(self, specs: Iterable[TitleSpec]) -> None:
         entries = set()
+        names: dict[tuple[str, ...], dict[str, int | None]] = {}
         for spec in specs:
             for text in (spec.title, *spec.aliases):
                 words = tuple(normalize_title(text, spec.filler_optional).split())
                 if words:
                     entries.add((words, spec.filler_optional))
+                    known = names.setdefault(words, {})
+                    for name, month in spec.issue_names:
+                        # Two magazines with one title that disagree: use neither.
+                        known[name] = month if known.get(name, month) == month else None
         # Longest first, so "Linux Pro Magazine" wins over "Linux".
         self.entries = sorted(entries, key=lambda e: -len(e[0]))
+        self._names = {
+            words: tuple((n, m) for n, m in sorted(known.items()) if m is not None)
+            for words, known in names.items()
+        }
 
     @classmethod
     def from_magazines(cls, magazines) -> TitleIndex:
@@ -115,6 +127,21 @@ class TitleIndex:
             else:
                 return j
         return None
+
+    def lead_issue_names(self, text: str) -> tuple[tuple[str, int], ...]:
+        """The issue names of the tracked title the text starts with, if any."""
+        tokens = [(_fold(m.group()), m.start(), m.end()) for m in _TOKEN.finditer(text)]
+        for words, filler_optional in self.entries:
+            j = 0
+            for word in words:
+                while filler_optional and j < len(tokens) and tokens[j][0] in _FILLER:
+                    j += 1
+                if j >= len(tokens) or tokens[j][0] != word:
+                    break
+                j += 1
+            else:
+                return self._names.get(words, ())
+        return ()
 
     def spans(self, text: str) -> list[tuple[int, int]]:
         """Character spans of every tracked title in the text, left to right."""

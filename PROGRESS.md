@@ -165,6 +165,13 @@ Handoff notes between sessions. Read at the start, update at the end.
   - `parser._MONTH_YEAR_RANGE`: `Month YYYY[-]Month YYYY` or `Month-Month YYYY-YYYY`. One issue when the last month is 1 to `MAX_RANGE_MONTHS` (2) after the first: `year` and `month` from the first, `month_end` from the last. Otherwise "month range is not one issue" and no month. Tried right after the day-level date range.
   - Real names from four Prowlarr searches (fixtures `dec-jan-2023` to `dec-jan-2026`, magazine AARP The Magazine, bimonthly, in `tests/dev_magazines.py`). No existing fixture parse changed. `identify` needed no change: bimonthly keys `2023-12`, and a monthly reads the December issue.
   - **v0.3.3 tagged 2026-12-01** with this fix. #4 is still open on GitHub; #5 (Thanksgiving) is left.
+- **Issue #5, 2026-12-01: issue names (planned in plan mode; data model change):**
+  - `Magazine.issue_names` (JSON, name to month; migration `0015`). Edit form field "Issue names" (`Thanksgiving = November, Holiday = 12`), parsed by `magazines.parse_issue_names`, shown by `format_issue_names`; rejects months, seasons, other characters, unknown months and repeats. API `issueNames` (object out; object or text in). CLI import accepts `issue_names`.
+  - `TitleSpec.issue_names`; `TitleIndex.lead_issue_names(text)` gives the names of the title the name starts with (two magazines with one title that disagree on a name: neither). `parse_release` reads `<title> <name> <year>` as that month, first in the date chain, only when a tracked title leads. No titles (Add magazine search): unchanged.
+  - **Not a global mapping**, against the reporter's suggestion: Canadian Thanksgiving is October, and weeklies have specials.
+  - **Real names:** read-only searches for "Thanksgiving", "Holiday 2025" and "Christmas 2025" found only books and specials, no named monthly issue. Those 4 names are fixture `named-issues` (written by hand), under Bake From Scratch with Holiday = December, as negative cases. The positive tests use the reporter's two name shapes with placeholder titles. Replace them with real names if any turn up.
+  - Browser-checked on the dev server: the field, a bad month's message, save, reopen, and `issueNames` in the API.
+  - Not released yet. #5 is still open on GitHub.
 
 ## Next
 

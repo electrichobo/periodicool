@@ -81,6 +81,7 @@ _ALLOWED = {
     "must_contain",
     "must_not_contain",
     "search_term",
+    "issue_names",
 }
 _SECRET_WORDS = ("key", "password", "token", "secret")
 # Tests replace these with fake transports; None means real HTTP.

@@ -116,6 +116,7 @@ PeriodiCool has two styles, and each one comes in light and dark. Pick them in S
 
 **Magazines and issues**
 - Track magazines with other names (aliases), regional editions, languages, ISSN and tags.
+- Issue names for issues named instead of dated, per magazine: Thanksgiving = November.
 - Frequency (weekly to quarterly, seasonal, 13 a year, irregular) and numbering (by date, issue number, volume or season).
 - Expected issues are worked out from frequency and numbering, so Wanted and Missing work without any metadata service.
 - Choose what to monitor: new issues only, from a year onward, or all; per issue too.

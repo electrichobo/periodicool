@@ -103,6 +103,7 @@ def magazine_json(mag: Magazine, today: date) -> dict:
         out[camel(name)] = getattr(mag, name)
     for name in magazines.DATE_FIELDS:
         out[camel(name)] = _iso(getattr(mag, name))
+    out["issueNames"] = dict(mag.issue_names or {})
     issues = list(mag.issues)
     states = [issue_state(i, mag, today) for i in issues]
     return out | {
@@ -190,6 +191,7 @@ ALLOWED_INPUT = {
     "numbering",
     "monitor_mode",
     "format_profile_id",
+    "issue_names",
 }
 
 
@@ -206,6 +208,8 @@ def _form_from_json(body: dict, base: dict) -> dict[str, str]:
             form[name] = "on" if value is True or value == "on" else ""
         elif name in magazines.LIST_FIELDS and isinstance(value, list):
             form[name] = ", ".join(str(v) for v in value)
+        elif name == "issue_names" and isinstance(value, dict):
+            form[name] = ", ".join(f"{k} = {v}" for k, v in value.items())
         else:
             form[name] = "" if value is None else str(value)
     return form

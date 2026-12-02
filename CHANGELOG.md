@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- Issue names, per magazine: for issues named instead of dated, such as `Thanksgiving = November` (Edit magazine, Title and matching; `issueNames` in the API). A name is read only right after the magazine's title and before a year, so `Food Monthly Thanksgiving 2026` is the November 2026 issue. Nothing is mapped unless you set it, since a name like Thanksgiving means different months in different countries. ([#5](https://github.com/electrichobo/periodicool/issues/5))
+
 ## [0.3.3] - 2026-12-01
 
 ### Fixed

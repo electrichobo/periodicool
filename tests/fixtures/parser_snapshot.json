@@ -5050,6 +5050,58 @@
    "match": false
   }
  },
+ "named-issues": {
+  "Bake.From.Scratch.Holiday.Cookies.2025.HYBRID.MAGAZINE.eBook-21A1": {
+   "title": "Bake From Scratch Holiday Cookies",
+   "year": 2025,
+   "quality": [
+    "hybrid"
+   ],
+   "group": "21A1",
+   "confidence": "low",
+   "reasons": [
+    "no issue identity"
+   ],
+   "match": false
+  },
+  "Good.Food.Home.Cooking.Series.Homemade.Christmas.2025.HYBRID.MAGAZINE": {
+   "title": "Good Food Home Cooking Series Homemade Christmas",
+   "year": 2025,
+   "quality": [
+    "hybrid"
+   ],
+   "confidence": "low",
+   "reasons": [
+    "no issue identity"
+   ],
+   "match": false
+  },
+  "Magazine - Good Housekeeping USA  Christmas Collection 2025": {
+   "title": "Magazine - Good Housekeeping Christmas",
+   "region": "USA",
+   "year": 2025,
+   "pack": true,
+   "confidence": "low",
+   "reasons": [
+    "multi-issue pack",
+    "no issue identity"
+   ],
+   "match": false
+  },
+  "TIDBITS.PUBLISHING.TAKE.CONTROL.OF.THANKSGIVING.DINNER.2012.RETAIL.EBOOK-kE": {
+   "title": "TIDBITS PUBLISHING TAKE CONTROL OF THANKSGIVING DINNER",
+   "year": 2012,
+   "quality": [
+    "retail"
+   ],
+   "group": "kE",
+   "confidence": "low",
+   "reasons": [
+    "no issue identity"
+   ],
+   "match": false
+  }
+ },
  "new-york-magazine": {
   "- [MAGAZINE] New.York.Magazine.TruePDF-8.August.2016": {
    "title": "New York Magazine",

@@ -1,0 +1,40 @@
+{
+  "magazine": "Bake From Scratch",
+  "query": "Thanksgiving; Holiday 2025; Christmas 2025",
+  "category": 7010,
+  "collected": "2026-12-01",
+  "releases": [
+    {
+      "title": "Bake.From.Scratch.Holiday.Cookies.2025.HYBRID.MAGAZINE.eBook-21A1",
+      "size": null,
+      "publish_date": null,
+      "categories": [
+        7010
+      ]
+    },
+    {
+      "title": "Good.Food.Home.Cooking.Series.Homemade.Christmas.2025.HYBRID.MAGAZINE",
+      "size": null,
+      "publish_date": null,
+      "categories": [
+        7010
+      ]
+    },
+    {
+      "title": "Magazine - Good Housekeeping USA  Christmas Collection 2025",
+      "size": null,
+      "publish_date": null,
+      "categories": [
+        7010
+      ]
+    },
+    {
+      "title": "TIDBITS.PUBLISHING.TAKE.CONTROL.OF.THANKSGIVING.DINNER.2012.RETAIL.EBOOK-kE",
+      "size": null,
+      "publish_date": null,
+      "categories": [
+        7010
+      ]
+    }
+  ]
+}

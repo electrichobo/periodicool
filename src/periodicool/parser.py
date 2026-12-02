@@ -313,6 +313,26 @@ def _take_month_year_range(sc: _Scanner):
     return y1, m1, m2
 
 
+def _take_issue_name(sc: _Scanner, lead_end: int, names) -> tuple[int, int] | None:
+    """(month, year) when the magazine's own issue name and a year follow its title
+    ("Food Monthly Thanksgiving 2026"), else None. Names come only from the user."""
+    if not names:
+        return None
+    alternatives = "|".join(
+        r"[\s._\-]+".join(re.escape(w) for w in name.split())
+        for name, _ in sorted(names, key=lambda n: -len(n[0]))
+    )
+    pattern = re.compile(rf"[\s{_MASK}\-,:]*({alternatives})\b[\s\-,]+({_YEAR})\b", re.IGNORECASE)
+    m = pattern.match(sc.text, lead_end)
+    if m is None:
+        return None
+    sc.mask(m)
+    months = dict(names)
+    return months[" ".join(m.group(1).lower().replace("-", " ").replace("_", " ").split())], int(
+        m.group(2)
+    )
+
+
 def _split_region(title: str, protect: int = 1) -> tuple[str, str | None]:
     """Pull a region phrase out of a title, but not from its first `protect` words
     (the first word, or the whole of a known title)."""
@@ -376,7 +396,10 @@ def parse_release(raw: str, titles=None) -> ParsedRelease:
     special = bool(sc.take_all(_SPECIAL))
 
     year: int | None = None
-    if m := sc.take(_SEASON_YEAR):
+    names = titles.lead_issue_names(text) if lead_end and titles is not None else ()
+    if named := _take_issue_name(sc, lead_end, names):
+        found["month"], year = named
+    elif m := sc.take(_SEASON_YEAR):
         found["season"] = SEASONS[m.group(1).lower()]
         year = int(m.group(2))
     elif m := sc.take(_YEAR_SEASON):

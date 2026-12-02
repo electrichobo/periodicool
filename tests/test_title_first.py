@@ -114,3 +114,80 @@ def test_agreement_breaks_ties_in_rank():
     parsed = parse_release("Linux Magazine - 2026-10.pdf", INDEX)
     when = datetime(2026, 10, 1, tzinfo=UTC)
     assert _rank(parsed, linux, 10, when, agreements=1) < _rank(parsed, linux, 10, when)
+
+
+# Issue names (#5): the magazine's own names for issues, read right after its title.
+
+FOOD = TitleSpec(title="Food Monthly", issue_names=(("thanksgiving", 11),))
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        # The reporter's two shapes, with the title replaced as in the report.
+        "food.monthly.thanksgiving.2026.English.Magazine-Newsstand",
+        "Food Monthly Thanksgiving 2026",
+        "Food Monthly - Thanksgiving 2026",
+    ],
+)
+def test_issue_name_after_the_title_is_its_month(name):
+    parsed = parse_release(name, TitleIndex([FOOD]))
+    assert (parsed.year, parsed.month, parsed.day) == (2026, 11, None)
+    assert parsed.confidence == "high", parsed.reasons
+    assert match_title(parsed, FOOD).accepted
+
+
+def test_issue_name_is_not_read_without_the_setting():
+    plain = TitleSpec(title="Food Monthly")
+    parsed = parse_release("Food Monthly Thanksgiving 2026", TitleIndex([plain]))
+    assert parsed.month is None
+    assert not match_title(parsed, plain).accepted
+
+
+def test_another_magazines_issue_name_does_not_apply():
+    other = TitleSpec(title="Cooking Weekly", issue_names=(("thanksgiving", 10),))
+    plain = TitleSpec(title="Food Monthly")
+    parsed = parse_release("Food Monthly Thanksgiving 2026", TitleIndex([plain, other]))
+    assert parsed.month is None
+
+
+def test_issue_name_needs_a_year_right_after_it():
+    parsed = parse_release("Food Monthly Thanksgiving Recipes 2026", TitleIndex([FOOD]))
+    assert parsed.month is None
+
+
+def test_issue_name_of_several_words():
+    spec = TitleSpec(title="Food Monthly", issue_names=(("holiday baking", 12),))
+    parsed = parse_release("Food.Monthly.Holiday.Baking.2025.TruePDF", TitleIndex([spec]))
+    assert (parsed.year, parsed.month) == (2025, 12)
+
+
+def test_two_magazines_disagreeing_on_a_name_use_neither():
+    us = TitleSpec(title="Food Monthly", issue_names=(("thanksgiving", 11),))
+    ca = TitleSpec(title="Food Monthly", region="Canada", issue_names=(("thanksgiving", 10),))
+    parsed = parse_release("Food Monthly Thanksgiving 2026", TitleIndex([us, ca]))
+    assert parsed.month is None
+
+
+def test_real_holiday_special_stays_a_special():
+    parsed = parse_release(
+        "Bake.From.Scratch.Holiday.Cookies.2025.HYBRID.MAGAZINE.eBook-21A1", INDEX
+    )
+    assert parsed.month is None
+    assert not match_title(parsed, mag("named-issues").title_spec()).accepted
+
+
+def test_issue_name_identifies_the_monthly_issue():
+    from periodicool.models import Frequency, Magazine, Numbering
+
+    food = Magazine(
+        title="Food Monthly",
+        frequency=Frequency.MONTHLY,
+        numbering=Numbering.DATE,
+        aliases=[],
+        languages=["english"],
+        issue_names={"thanksgiving": 11},
+    )
+    index = TitleIndex.from_magazines([food])
+    result = identify(parse_release("food.monthly.thanksgiving.2026.English", index), food)
+    assert result.key == "2026-11" and result.confident, result.reasons

@@ -80,6 +80,14 @@ AARP = _mag(
     Numbering.DATE,
     anchor_date=date(2023, 12, 1),  # December 2023/January 2024
 )
+# Has an issue name, so its holiday special must not be read as the December issue.
+BAKE_FROM_SCRATCH = _mag(
+    "Bake From Scratch",
+    Frequency.BIMONTHLY,
+    Numbering.DATE,
+    anchor_date=date(2025, 11, 1),
+    issue_names={"holiday": 12},
+)
 
 BY_FIXTURE = {
     "american-cinematographer": AMERICAN_CINEMATOGRAPHER,
@@ -96,4 +104,5 @@ BY_FIXTURE = {
     "dec-jan-2024": AARP,
     "dec-jan-2025": AARP,
     "dec-jan-2026": AARP,
+    "named-issues": BAKE_FROM_SCRATCH,
 }

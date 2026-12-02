@@ -182,3 +182,19 @@ def test_old_commands_are_dropped():
         assert len(cmds.recent()) == api_commands.KEEP
     finally:
         cmds.stop()
+
+
+def test_issue_names_in_the_api(api):
+    added = api.post(
+        "/api/v1/magazine",
+        json={"title": "Food Monthly", "frequency": "monthly", "issueNames": {"thanksgiving": 11}},
+    )
+    assert added.status_code == 201, added.text
+    assert added.json()["issueNames"] == {"thanksgiving": 11}
+    mag_id = added.json()["id"]
+    edited = api.put(f"/api/v1/magazine/{mag_id}", json={"issueNames": "Holiday = December"})
+    assert edited.json()["issueNames"] == {"holiday": 12}
+    kept = api.put(f"/api/v1/magazine/{mag_id}", json={"graceDays": 20})
+    assert kept.json()["issueNames"] == {"holiday": 12}
+    bad = api.put(f"/api/v1/magazine/{mag_id}", json={"issueNames": {"december": 12}})
+    assert bad.status_code == 400 and "issueNames" in bad.json()["errors"]

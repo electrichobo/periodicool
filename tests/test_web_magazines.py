@@ -378,3 +378,62 @@ def test_search_buttons_have_no_confirm(client, mags):
     detail = client.get(f"/magazines/{mags['Linux Magazine']}").text
     button = detail[detail.index("Search monitored") - 300 :][:300]
     assert "hx-confirm" not in button
+
+
+# Issue names (#5)
+
+
+@pytest.mark.parametrize(
+    ("raw", "names"),
+    [
+        ("", {}),
+        ("Thanksgiving = November", {"thanksgiving": 11}),
+        ("thanksgiving=11, Holiday Baking = Dec", {"thanksgiving": 11, "holiday baking": 12}),
+        ("Mother's Day = May", {"mother's day": 5}),
+    ],
+)
+def test_issue_names_parse(raw, names):
+    from periodicool.magazines import parse_issue_names
+
+    assert parse_issue_names(raw) == (names, None)
+
+
+@pytest.mark.parametrize(
+    ("raw", "message"),
+    [
+        ("Thanksgiving", "Name = Month"),
+        ("Thanksgiving = Novembre", "not a month"),
+        ("Thanksgiving = 13", "not a month"),
+        ("December = 12", "already a month"),
+        ("Summer = 6", "already a month or season"),
+        ("Issue 5 = 5", "letters and spaces"),
+        ("Holiday = 12, holiday = 1", "twice"),
+    ],
+)
+def test_issue_names_errors(raw, message):
+    from periodicool.magazines import parse_issue_names
+
+    names, problem = parse_issue_names(raw)
+    assert names == {} and message in problem
+
+
+def test_issue_names_saved_and_shown(client, mags):
+    mag_id = mags["Fortean Times"]
+    form = {
+        "title": "Fortean Times",
+        "frequency": "thirteen_per_year",
+        "numbering": "issue",
+        "anchor_date": "2023-11-01",
+        "anchor_number": "437",
+        "monitor_mode": "new_only",
+    }
+    bad = client.post(f"/magazines/{mag_id}/edit", data=form | {"issue_names": "Yule"})
+    assert "Name = Month" in bad.text
+    ok = client.post(
+        f"/magazines/{mag_id}/edit", data=form | {"issue_names": "yule = 12, Thanksgiving = 11"}
+    )
+    assert toast(ok)["kind"] == "ok"
+    with session(client) as s:
+        assert s.get(Magazine, mag_id).issue_names == {"yule": 12, "thanksgiving": 11}
+    page = client.get(f"/magazines/{mag_id}/edit").text
+    assert "Thanksgiving = November, Yule = December" in page

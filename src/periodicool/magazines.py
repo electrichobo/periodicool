@@ -3,6 +3,7 @@ issues, mass edit, delete (database rows only), and automatic search."""
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
@@ -13,6 +14,7 @@ from periodicool import downloads, notify
 from periodicool.library import TEMPLATE_KEY, get_setting
 from periodicool.models import FormatProfile, Frequency, Issue, Magazine, MonitorMode, Numbering
 from periodicool.naming import DEFAULT_TEMPLATE, UnsafePathError, render
+from periodicool.parser import MONTHS, SEASONS
 from periodicool.schedule import expected_issues, generation_range, is_regular
 from periodicool.search import wanted_issues
 
@@ -25,6 +27,55 @@ DATE_FIELDS = ("anchor_date", "schedule_start")
 
 def split_list(raw: str) -> list[str]:
     return [p.strip() for p in raw.replace("\n", ",").split(",") if p.strip()]
+
+
+MONTH_LABELS = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+_ISSUE_NAME = re.compile(r"[a-z][a-z'& ]*")
+
+
+def parse_issue_names(raw: str) -> tuple[dict[str, int], str | None]:
+    """'Thanksgiving = November, Holiday = 12' as {name: month}, or an error."""
+    out: dict[str, int] = {}
+    for part in split_list(raw):
+        name, sep, month = part.partition("=")
+        name = " ".join(name.lower().split())
+        month = month.strip().lower()
+        if not sep or not name or not month:
+            return (
+                {},
+                f"Write each one as Name = Month, for example Thanksgiving = November ({part!r}).",
+            )
+        if not _ISSUE_NAME.fullmatch(name):
+            return {}, f"{part.partition('=')[0].strip()!r}: use letters and spaces only."
+        if name in MONTHS or name in SEASONS:
+            return {}, f"{name!r} is already a month or season."
+        number = int(month) if month.isdigit() else MONTHS.get(month.rstrip("."))
+        if number is None or not 1 <= number <= 12:
+            return {}, f"{month!r} is not a month."
+        if name in out:
+            return {}, f"{name!r} is listed twice."
+        out[name] = number
+    return out, None
+
+
+def format_issue_names(names: dict[str, int] | None) -> str:
+    return ", ".join(
+        f"{name.title()} = {MONTH_LABELS[month - 1]}"
+        for name, month in sorted((names or {}).items())
+    )
 
 
 def form_values(magazine: Magazine | None = None) -> dict:
@@ -58,6 +109,7 @@ def form_values(magazine: Magazine | None = None) -> dict:
     out["numbering"] = magazine.numbering.value
     out["monitor_mode"] = magazine.monitor_mode.value
     out["format_profile_id"] = str(magazine.format_profile_id or "")
+    out["issue_names"] = format_issue_names(magazine.issue_names)
     return out
 
 
@@ -107,6 +159,9 @@ def parse_form(session: Session, form: dict[str, str]) -> Parsed:
             err[name] = "Must be a whole number."
     if v.get("grace_days") is None and "grace_days" not in err:
         v["grace_days"] = 14
+    v["issue_names"], problem = parse_issue_names(form.get("issue_names", ""))
+    if problem:
+        err["issue_names"] = problem
     raw_issn = form.get("issn", "").strip()
     v["issn"] = None
     if raw_issn:

@@ -65,6 +65,7 @@ With a URL base (Settings, General), the API is under it, for example `/periodic
 - `monitorMode`: `new_only`, `from_year` or `all`; plus `monitorFromYear`
 - `formatProfileId`, `graceDays`, `onSaleDays`, `scheduleStart`, `publishWeekday`
 - `searchTerm`, `mustContain`, `mustNotContain`, `tags`
+- `issueNames`, an object of issue name to month number, for issues named instead of dated: `{"thanksgiving": 11}`. On input it may also be the form's text, `"Thanksgiving = November"`
 
 The checks are the Add form's own; for example, a numbered magazine needs `anchorNumber` and `anchorDate`. Answers also carry `id`, `added` and `statistics` (`issueCount`, `fileCount`, `missingCount`, `monitoredCount`).
 
