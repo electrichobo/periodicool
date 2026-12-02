@@ -4,6 +4,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-01
+
 ### Added
 
 - Issue names, per magazine: for issues named instead of dated, such as `Thanksgiving = November` (Edit magazine, Title and matching; `issueNames` in the API). A name is read only right after the magazine's title and before a year, so `Food Monthly Thanksgiving 2026` is the November 2026 issue. Nothing is mapped unless you set it, since a name like Thanksgiving means different months in different countries. ([#5](https://github.com/electrichobo/periodicool/issues/5))
@@ -267,7 +269,8 @@ First release.
 - File names PeriodiCool writes are read back correctly: tracked titles are recognized first, so "2600 - The Hacker Quarterly - 2026-Autumn" no longer loses its leading number, and year-first season labels parse. Agreeing clues in a name (an issue number that fits the month) are noted and preferred when ranking releases.
 - Migrations run with SQLite foreign keys off, so rebuilding a table can no longer cascade-delete rows in other tables.
 
-[Unreleased]: https://github.com/electrichobo/periodicool/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/electrichobo/periodicool/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/electrichobo/periodicool/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/electrichobo/periodicool/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/electrichobo/periodicool/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/electrichobo/periodicool/compare/v0.3.0...v0.3.1

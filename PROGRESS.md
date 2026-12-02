@@ -171,7 +171,7 @@ Handoff notes between sessions. Read at the start, update at the end.
   - **Not a global mapping**, against the reporter's suggestion: Canadian Thanksgiving is October, and weeklies have specials.
   - **Real names:** read-only searches for "Thanksgiving", "Holiday 2025" and "Christmas 2025" found only books and specials, no named monthly issue. Those 4 names are fixture `named-issues` (written by hand), under Bake From Scratch with Holiday = December, as negative cases. The positive tests use the reporter's two name shapes with placeholder titles. Replace them with real names if any turn up.
   - Browser-checked on the dev server: the field, a bad month's message, save, reopen, and `issueNames` in the API.
-  - Not released yet. #5 is still open on GitHub.
+  - **v0.4.0 tagged 2026-12-01** with this feature (new column, so a minor version). #5 is still open on GitHub.
 
 ## Next
 
