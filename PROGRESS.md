@@ -172,6 +172,12 @@ Handoff notes between sessions. Read at the start, update at the end.
   - **Real names:** read-only searches for "Thanksgiving", "Holiday 2025" and "Christmas 2025" found only books and specials, no named monthly issue. Those 4 names are fixture `named-issues` (written by hand), under Bake From Scratch with Holiday = December, as negative cases. The positive tests use the reporter's two name shapes with placeholder titles. Replace them with real names if any turn up.
   - Browser-checked on the dev server: the field, a bad month's message, save, reopen, and `issueNames` in the API.
   - **v0.4.0 tagged 2026-12-01** with this feature (new column, so a minor version). #5 is still open on GitHub.
+- **Issue #7, 2026-12-26: qBittorrent 5.2:**
+  - Checked against qBittorrent's source (`release-5.2.3` and `release-5.1.2`): login answers 204 with no body (a wrong password is 401, no longer 200 "Fails."), the cookie is `QBT_SID_<port>`, `torrents/add` answers JSON counts (202 while pending, 409 when nothing was added), and other empty answers are 204.
+  - `clients/qbittorrent.py`: `_session_cookie` keeps the cookie's own name (5.1 allows renaming it), `_headers` keeps every Set-Cookie header, `_was_added` reads both answers, `redact` hides the new cookie. `FakeQbit(v52=True)` answers like 5.2.
+  - 401 also means a failed CSRF or host header check in any version, so the message mentions it.
+  - Not tried against a real qBittorrent here; a commenter on #7 runs 5.2.3 and offered to test.
+  - Not released yet. #7 is open on GitHub.
 
 ## Next
 

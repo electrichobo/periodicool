@@ -4,6 +4,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Fixed
+
+- qBittorrent 5.2: the test failed with "refused the username or password" even when they were right, and torrents could not be added, because 5.2 changed its answers. Older versions keep working. ([#7](https://github.com/electrichobo/periodicool/issues/7))
+- A torrent qBittorrent already has is now reported as such, and the message for a refused login also points at qBittorrent's host header validation.
+
 ## [0.4.0] - 2026-12-01
 
 ### Added

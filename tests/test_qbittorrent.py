@@ -146,7 +146,7 @@ def test_session_expiry_logs_in_again():
     fake = FakeQbit()
     qb = client(fake)
     qb.version()
-    qb._sid = "expired"
+    qb._cookie = "SID=expired"
     assert qb.version() == "v5.0.1"
     assert [c["path"] for c in fake.calls].count("/api/v2/auth/login") == 2
 
@@ -154,3 +154,109 @@ def test_session_expiry_logs_in_again():
 def test_password_is_redacted():
     qb = client(FakeQbit())
     assert QB_PASS not in qb.redact(f"failed with {QB_PASS} and SID=abc123")
+
+
+# qBittorrent 5.2 changed its answers (#7)
+
+
+def test_v52_login_add_and_the_rest():
+    fake = FakeQbit(v52=True)
+    qb = client(fake)
+    assert qb.check("mags") == "v5.2.3"
+    assert fake.calls[-1]["headers"]["Cookie"] == "QBT_SID_8080=abc/123+x"
+    job = qb.add_torrent("Linux 311", "mags", torrent=make_torrent(), priority="first")
+    assert job in fake.torrents and fake.queue_moves == [("topPrio", job)]
+    assert qb.add_torrent("x", "mags", magnet="magnet:?xt=urn:btih:" + "a" * 40) == "a" * 40
+    assert [s.job_id for s in qb.jobs([job], "mags")] == [job]
+    assert qb.remove(job, "mags") is True
+    assert [c["path"] for c in fake.calls].count("/api/v2/auth/login") == 1
+
+
+def test_v52_wrong_password_says_so():
+    with pytest.raises(ClientError, match="username or password"):
+        client(FakeQbit(v52=True), password="wrong").version()
+
+
+def test_v52_expired_session_logs_in_again():
+    fake = FakeQbit(v52=True)
+    qb = client(fake)
+    qb.version()
+    qb._cookie = "QBT_SID_8080=expired"
+    assert qb.version() == "v5.2.3"
+
+
+@pytest.mark.parametrize("v52", [False, True])
+def test_torrent_qbittorrent_refuses(v52):
+    qb = client(FakeQbit(v52=v52))
+    qb.add_torrent("Linux 311", "mags", torrent=make_torrent())
+    with pytest.raises(ClientError, match="did not add the torrent"):
+        qb.add_torrent("Linux 311", "mags", torrent=make_torrent())
+
+
+@pytest.mark.parametrize(
+    ("answer", "added"),
+    [
+        (b"Ok.", True),
+        (b"Fails.", False),
+        (b"", False),
+        (b"<html>proxy login</html>", False),
+        (b'{"success_count":1,"pending_count":0,"added_torrent_ids":["x"]}', True),
+        (b'{"success_count":0,"pending_count":1,"added_torrent_ids":[]}', True),
+        (b'{"success_count":0,"pending_count":0,"added_torrent_ids":[],"failure_count":1}', False),
+        (b"[]", False),
+    ],
+)
+def test_add_answers(answer, added):
+    from periodicool.clients.qbittorrent import _was_added
+
+    assert _was_added(answer) is added
+
+
+@pytest.mark.parametrize(
+    ("header", "cookie"),
+    [
+        ("SID=abc; HttpOnly; path=/", "SID=abc"),
+        ("QBT_SID_8082=a/b+c=; HttpOnly", "QBT_SID_8082=a/b+c="),
+        # A proxy in front may set cookies of its own.
+        ("proxy=1; path=/\nQBT_SID_8082=abc; path=/", "QBT_SID_8082=abc"),
+        # 5.1 lets people rename the session cookie.
+        ("my_session=abc; path=/", "my_session=abc"),
+        ("", None),
+    ],
+)
+def test_session_cookie(header, cookie):
+    from periodicool.clients.qbittorrent import _session_cookie
+
+    assert _session_cookie(header) == cookie
+
+
+def test_transport_keeps_every_set_cookie_header(monkeypatch):
+    from email.message import Message
+
+    from periodicool.clients import qbittorrent as module
+
+    class Reply:
+        status = 204
+        headers = Message()
+
+        def read(self):
+            return b""
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+    Reply.headers["Set-Cookie"] = "QBT_SID_8080=abc; path=/"
+    Reply.headers["Set-Cookie"] = "proxy=1; path=/"
+    monkeypatch.setattr(module.urllib.request, "urlopen", lambda req, timeout: Reply())
+    _, _, headers = module._urllib_transport("POST", QB_URL, {}, b"", 5)
+    assert module._session_cookie(headers["Set-Cookie"]) == "QBT_SID_8080=abc"
+
+
+def test_session_cookies_are_redacted():
+    qb = client(FakeQbit(v52=True))
+    qb.version()
+    text = qb.redact("Cookie: QBT_SID_8080=abc/123+x; also SID=zzz and abc/123+x")
+    assert "abc/123+x" not in text and "zzz" not in text

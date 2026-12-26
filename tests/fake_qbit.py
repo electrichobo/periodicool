@@ -54,8 +54,14 @@ def _multipart(body: bytes, ctype: str) -> dict:
 
 
 class FakeQbit:
-    def __init__(self, categories=("movies", "mags")):
+    """Answers like qBittorrent 5.0, or like 5.2 with `v52`: 204 for a login and other
+    empty answers, 401 for a wrong password, a session cookie named after the port,
+    and JSON (or 409) for an added torrent."""
+
+    def __init__(self, categories=("movies", "mags"), v52=False):
         self.categories = list(categories)
+        self.v52 = v52
+        self.cookie = "QBT_SID_8080=abc/123+x" if v52 else "SID=abc123"
         self.calls = []
         self.added = []  # dicts of the add form
         self.deleted = []  # (hash, deleteFiles)
@@ -80,6 +86,9 @@ class FakeQbit:
         if content_path:
             t["content_path"] = content_path
 
+    def _empty(self):
+        return (204 if self.v52 else 200), b"", {}
+
     def __call__(self, method, url, headers, body, timeout):
         parts = urllib.parse.urlsplit(url)
         path, query = parts.path, dict(urllib.parse.parse_qsl(parts.query))
@@ -89,13 +98,14 @@ class FakeQbit:
         if path == "/api/v2/auth/login":
             form = dict(urllib.parse.parse_qsl(body.decode()))
             if self.fail_login or form != {"username": QB_USER, "password": QB_PASS}:
-                return 200, b"Fails.", {}
+                return (401, b"Unauthorized", {}) if self.v52 else (200, b"Fails.", {})
             self.logged_in = True
-            return 200, b"Ok.", {"Set-Cookie": "SID=abc123; HttpOnly; path=/"}
-        if headers.get("Cookie") != "SID=abc123":
+            cookie = {"Set-Cookie": f"{self.cookie}; HttpOnly; path=/"}
+            return (204, b"", cookie) if self.v52 else (200, b"Ok.", cookie)
+        if headers.get("Cookie") != self.cookie:
             return 403, b"Forbidden", {}
         if path == "/api/v2/app/version":
-            return 200, b"v5.0.1", {}
+            return 200, b"v5.2.3" if self.v52 else b"v5.0.1", {}
         if path == "/api/v2/torrents/categories":
             return (
                 200,
@@ -109,6 +119,8 @@ class FakeQbit:
                 job = info_hash(form["torrents"])
             else:
                 job = magnet_hash(form["urls"].decode())
+            if job in self.torrents:
+                return (409, b"Conflict", {}) if self.v52 else (200, b"Fails.", {})
             self.torrents[job] = {
                 "hash": job,
                 "name": "added",
@@ -119,6 +131,9 @@ class FakeQbit:
                 "amount_left": 1000,
                 "eta": 8640000,
             }
+            if self.v52:
+                counts = {"success_count": 1, "failure_count": 0, "pending_count": 0}
+                return 200, json.dumps(counts | {"added_torrent_ids": [job]}).encode(), {}
             return 200, b"Ok.", {}
         if path == "/api/v2/torrents/info":
             # Like qBittorrent: answers with whatever hashes it is asked for, in any
@@ -133,15 +148,15 @@ class FakeQbit:
         ):
             form = dict(urllib.parse.parse_qsl(body.decode()))
             self.queue_moves.append((path.rsplit("/", 1)[1], form["hashes"]))
-            return 200, b"", {}
+            return self._empty()
         if path == "/api/v2/torrents/setCategory":
             form = dict(urllib.parse.parse_qsl(body.decode()))
             self.recategorized.append((form["hashes"], form["category"]))
             self.torrents[form["hashes"]]["category"] = form["category"]
-            return 200, b"", {}
+            return self._empty()
         if path == "/api/v2/torrents/delete":
             form = dict(urllib.parse.parse_qsl(body.decode()))
             self.deleted.append((form["hashes"], form["deleteFiles"]))
             self.torrents.pop(form["hashes"], None)
-            return 200, b"", {}
+            return self._empty()
         return 404, b"Not Found", {}

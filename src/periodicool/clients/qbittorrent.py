@@ -51,9 +51,39 @@ def _urllib_transport(method, url, headers, body, timeout):
     req = urllib.request.Request(url, data=body, headers=headers, method=method)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.status, resp.read(), dict(resp.headers.items())
+            return resp.status, resp.read(), _headers(resp.headers)
     except urllib.error.HTTPError as exc:
-        return exc.code, exc.read() or b"", dict(exc.headers.items()) if exc.headers else {}
+        return exc.code, exc.read() or b"", _headers(exc.headers) if exc.headers else {}
+
+
+def _headers(message) -> dict:
+    """Response headers as a dict, with every Set-Cookie kept, one per line."""
+    out = dict(message.items())
+    if cookies := message.get_all("Set-Cookie"):
+        out["Set-Cookie"] = "\n".join(cookies)
+    return out
+
+
+def _session_cookie(header: str) -> str | None:
+    """The session cookie as name=value. It is SID up to 5.1 (where it can be renamed)
+    and QBT_SID_<port> from 5.2; a proxy in front may add cookies of its own."""
+    pairs = [line.split(";", 1)[0].strip() for line in header.split("\n")]
+    pairs = [pair for pair in pairs if "=" in pair]
+    ours = [pair for pair in pairs if re.match(r"(?:QBT_SID_\d+|SID)=", pair)]
+    return next(iter(ours or pairs), None)
+
+
+def _was_added(raw: bytes) -> bool:
+    """Whether torrents/add took the torrent: "Ok." up to 5.1, JSON counts from 5.2."""
+    if raw.strip() == b"Ok.":
+        return True
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        return False
+    return isinstance(data, dict) and bool(
+        data.get("success_count") or data.get("pending_count") or data.get("added_torrent_ids")
+    )
 
 
 def _multipart(fields: dict, files: dict) -> tuple[bytes, str]:
@@ -98,13 +128,15 @@ class QbittorrentClient:
         self._transport = transport or _urllib_transport
         self.timeout, self.min_interval = timeout, min_interval
         self._clock, self._sleep, self._last = clock, sleep, None
-        self._sid: str | None = None
+        self._cookie: str | None = None  # name=value
 
     def redact(self, text) -> str:
         text = str(text)
         if self._password:
             text = text.replace(self._password, "REDACTED")
-        return re.sub(r"(SID=)[^;\s]+", r"\1REDACTED", text)
+        if self._cookie:
+            text = text.replace(self._cookie.split("=", 1)[1], "REDACTED")
+        return re.sub(r"(SID(?:_\d+)?=)[^;\s]+", r"\1REDACTED", text)
 
     def _send(self, method: str, path: str, body: bytes | None, content_type: str | None):
         if self._last is not None:
@@ -113,8 +145,8 @@ class QbittorrentClient:
                 self._sleep(wait)
         # qBittorrent checks Referer/Origin against its own address (CSRF protection).
         headers = {"User-Agent": USER_AGENT, "Referer": self.url, "Origin": self.url}
-        if self._sid:
-            headers["Cookie"] = f"SID={self._sid}"
+        if self._cookie:
+            headers["Cookie"] = self._cookie
         if content_type:
             headers["Content-Type"] = content_type
         try:
@@ -135,23 +167,33 @@ class QbittorrentClient:
         )
         if status == 403:
             raise ClientError("qBittorrent refused this address (too many failed logins)")
-        if status != 200 or raw.strip() != b"Ok.":
+        if status == 401:  # from 5.2 a wrong password; in any version a refused host name
+            raise ClientError(
+                "qBittorrent refused the username or password. If they are right, check "
+                "Host header validation in qBittorrent's Web UI options"
+            )
+        # 5.2 answers 204 with no body; older versions 200 with "Ok." or "Fails."
+        if status != 204 and not (status == 200 and raw.strip() == b"Ok."):
             raise ClientError("qBittorrent refused the username or password")
-        if m := re.search(r"SID=([^;]+)", headers.get("set-cookie", "")):
-            self._sid = m.group(1)
+        if cookie := _session_cookie(headers.get("set-cookie", "")):
+            self._cookie = cookie
 
-    def _request(self, method: str, path: str, form: dict | None = None, multipart=None) -> bytes:
+    def _request(
+        self, method: str, path: str, form: dict | None = None, multipart=None, conflict: str = ""
+    ) -> bytes:
         body, ctype = None, None
         if multipart is not None:
             body, ctype = multipart
         elif form is not None:
             body, ctype = urllib.parse.urlencode(form).encode(), "application/x-www-form-urlencoded"
-        if self._sid is None:
+        if self._cookie is None:
             self.login()
         status, raw, _ = self._send(method, path, body, ctype)
         if status == 403:  # session expired: log in again once
             self.login()
             status, raw, _ = self._send(method, path, body, ctype)
+        if status == 409 and conflict:
+            raise ClientError(conflict)
         if not 200 <= status < 300:
             raise ClientError(f"qBittorrent returned {status}: {self.redact(raw[:200])}")
         return raw
@@ -216,8 +258,13 @@ class QbittorrentClient:
             files["torrents"] = (filename, torrent, "application/x-bittorrent")
         else:
             fields["urls"] = magnet
-        raw = self._request("POST", "/api/v2/torrents/add", multipart=_multipart(fields, files))
-        if raw.strip() != b"Ok.":
+        raw = self._request(
+            "POST",
+            "/api/v2/torrents/add",
+            multipart=_multipart(fields, files),
+            conflict="qBittorrent did not add the torrent (it may already have it)",
+        )
+        if not _was_added(raw):
             raise ClientError(f"qBittorrent did not add the torrent: {self.redact(raw[:200])}")
         try:
             if priority in ("first", "last"):
