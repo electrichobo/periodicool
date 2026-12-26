@@ -1,0 +1,30 @@
+{# Custom Script pop-up (Sonarr's Custom Script connection). On errors the server returns
+   this again into #modal-body. #}
+{% from "settings/_source_fields.html" import text, switch with context %}
+<form class="panel modal__panel stack" hx-post="/settings/connect/save" hx-target="#modal-body">
+  <div class="modal__head">
+    <h2 class="modal__title" id="modal-title">{{ "Edit " ~ values.get("name") if values.get("id") else "Add custom script" }}</h2>
+    <button class="btn btn--small" type="button" data-close-modal aria-label="Close">&#10005;</button>
+  </div>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input type="hidden" name="kind" value="script">
+  {% if values.get("id") %}<input type="hidden" name="id" value="{{ values.id }}">{% endif %}
+  {% if errors %}<p class="field__error" role="alert">Check the fields marked below.</p>{% endif %}
+  <p class="field__help">{{ kind_info }}</p>
+  <div class="note-box">
+    <p>The script runs as PeriodiCool's own user, so it can change or delete files in your library. PeriodiCool does not check what it does.</p>
+    {% if open_to_all %}<p>Login is turned off, so anyone who can open this page can pick which script runs.</p>{% endif %}
+  </div>
+  {{ text("name", "Name") }}
+  {{ switch("enabled", "Enabled") }}
+  {% include "settings/_connection_events.html" %}
+  {{ text("path", "Path", "The script as PeriodiCool sees it, for example /config/scripts/on-import.sh. It must be executable, and outside the library, downloads and import folders.", attrs='required autocomplete="off" spellcheck="false"') }}
+  {{ text("timeout_s", "Time limit (seconds)", "The script is stopped after this long. 1 to " ~ max_timeout ~ ".", "number", 'min="1" max="' ~ max_timeout ~ '" required') }}
+  <p class="field__help">Test runs the script with the event type Test, for up to 30 seconds. Exit code 0 means it worked.</p>
+  <div class="modal__foot">
+    <button class="btn" type="button" hx-post="/settings/connect/test" hx-include="closest form" hx-swap="none">Test</button>
+    <span class="spinner" aria-hidden="true"></span>
+    <button class="btn" type="button" data-close-modal>Cancel</button>
+    <button class="btn btn--primary" type="submit">Save</button>
+  </div>
+</form>

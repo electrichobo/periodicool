@@ -658,3 +658,63 @@ def test_connection_test_warns_when_sab_deletes_history(client, fakes):
     assert "answered" in text and "Warning:" in text and "History Retention" in text
     page = client.post("/system/health/connections").text
     assert "history retention deletes every finished job" in page
+
+
+# Custom Script connections (#8)
+
+
+def test_custom_script_connection(client, tmp_path):
+    from periodicool.library import set_setting
+    from periodicool.models import Notification
+    from test_scripts import DUMP, make_script, runs
+
+    picker = client.get("/settings/connect/new").text
+    assert "kind=script" in picker and "Custom Script" in picker and "kind=webhook" in picker
+    blank = client.get("/settings/connect/new?kind=script").text
+    assert 'value="300"' in blank and "can change or delete files" in blank
+    assert "Login is turned off" not in blank
+
+    folder = tmp_path / "scripts"
+    path = make_script(folder, DUMP)
+    form = {
+        "kind": "script",
+        "name": "Titles",
+        "enabled": "on",
+        "path": str(path),
+        "timeout_s": "60",
+        "events": "Download",
+    }
+    bad = client.post("/settings/connect/save", data=form | {"path": "x.sh", "timeout_s": "0"})
+    assert "Use a full path" in bad.text and "1 to 3600" in bad.text and 'value="x.sh"' in bad.text
+    inside = make_script(client.app.state.settings.library_dir / "Mag", DUMP)
+    refused = client.post("/settings/connect/save", data=form | {"path": str(inside)})
+    assert "inside the library folder" in refused.text
+
+    tried = toast(client.post("/settings/connect/test", data=form))
+    assert "the script finished in" in tried["text"], tried
+    assert [r["periodicool_eventtype"] for r in runs(folder)] == ["Test"]
+
+    assert client.post("/settings/connect/save", data=form).status_code == 204
+    with session(client) as s:
+        row = s.scalars(select(Notification)).one()
+        assert (row.kind, row.url, row.events) == ("script", "", ["Download"])
+        assert row.settings["path"] == str(path) and row.settings["timeout_s"] == 60
+        row_id = row.id
+    page = client.get("/settings/connect").text
+    assert "<td>Custom Script</td>" in page and "Not run yet" in page and str(path) in page
+    # The kind is fixed once saved, whatever the form says.
+    edit = client.get(f"/settings/connect/{row_id}/edit").text
+    assert 'name="path"' in edit and 'name="url"' not in edit
+    keep = form | {"id": str(row_id), "kind": "webhook", "timeout_s": "90"}
+    assert client.post("/settings/connect/save", data=keep).status_code == 204
+    with session(client) as s:
+        assert s.get(Notification, row_id).settings["timeout_s"] == 90
+
+    make_script(folder, "print('no such tag'); raise SystemExit(2)")
+    failed = toast(client.post(f"/settings/connect/{row_id}/test"))
+    assert failed["kind"] == "bad" and "exit code 2: no such tag" in failed["text"]
+    assert "exit code 2: no such tag" in client.get("/settings/connect").text
+    with session(client) as s:
+        set_setting(s, "auth.mode", "off")
+        s.commit()
+    assert "Login is turned off" in client.get("/settings/connect/new?kind=script").text

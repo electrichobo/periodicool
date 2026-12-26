@@ -39,7 +39,7 @@ Only paths, process settings and secrets come from the environment. Everything e
 - **Metadata:**
   - the opt-in lookups: Library of Congress, Wikidata, Internet Archive. All are off by default; turning them on improves matching.
   - Each sends only an ISSN or a title, results are cached, and nothing changes until you confirm.
-- **Connect:** webhook connections. See [api.md](api.md#webhooks).
+- **Connect:** webhooks ([api.md](api.md#webhooks)) and custom scripts of your own ([api.md](api.md#custom-scripts)).
 - **Tags:** tags used on magazines.
 - **General:**
   - login mode (required, local network, off), trust the reverse proxy, log level;

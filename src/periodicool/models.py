@@ -567,8 +567,8 @@ class Indexer(Base):
 
 
 class Notification(Base):
-    """A connection under Settings, Connect: Sonarr's Webhook. `events` lists the
-    event types it wants (notify.EVENTS). The password is write-only in the UI."""
+    """A connection under Settings, Connect: Sonarr's Webhook or Custom Script. `events`
+    lists the event types it wants (notify.EVENTS). The password is write-only in the UI."""
 
     __tablename__ = "notifications"
 
@@ -579,7 +579,8 @@ class Notification(Base):
     url: Mapped[str] = mapped_column(String(1000))
     username: Mapped[str | None] = mapped_column(String(200))
     password: Mapped[str | None] = mapped_column(String(500))
-    # method (POST or PUT), headers ([name, value] pairs), include_health_warnings
+    # Webhook: method (POST or PUT), headers ([name, value] pairs). Script (its url is
+    # empty): path, timeout_s. Both: include_health_warnings.
     settings: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")
     events: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
     last_status: Mapped[str | None] = mapped_column(String(20))  # sent, failed

@@ -178,6 +178,13 @@ Handoff notes between sessions. Read at the start, update at the end.
   - 401 also means a failed CSRF or host header check in any version, so the message mentions it.
   - Not tried against a real qBittorrent here; a commenter on #7 runs 5.2.3 and offered to test.
   - **v0.4.1 tagged 2026-12-26** with this fix. #7 is still open on GitHub.
+- **Issue #8, 2026-12-26: Custom Script connections (planned in plan mode; branch `custom-script`):**
+  - `scripts.py`: `check_path` (absolute, exists, executable, and once links are resolved not inside library, downloads or import; checked on save and before every run), `variables` (the webhook payload as `periodicool_*`, plus the full path and `hardlinked`), `run` (no shell, no arguments, short list of inherited variables, own process group, last 8 KB of output), `stop_running`.
+  - `notify.py`: a `Notification` with `kind="script"` (no migration: `url` is empty, `settings` holds `path` and `timeout_s`). `Sender` has one worker for webhooks and one for scripts. `run_scripts` holds no database session while a script runs, then stores the result and re-checks `Issue.file_size`. `notify.test` is the Test button and `notify test ID`.
+  - UI: `_script_form.html` and `_connection_events.html` (event switches shared with the webhook form). The kind is fixed once saved. A note shows when Login is off.
+  - Not done, on purpose: arguments, events for files a library scan moves (webhooks have none either), PeriodiCool writing PDF titles itself.
+  - Browser-checked in both styles, light and dark, at phone width. The executable bit, the first-line message and links are only tested on Linux (CI); on this branch that has not run yet.
+  - Not released yet. #8 is open on GitHub.
 
 ## Next
 

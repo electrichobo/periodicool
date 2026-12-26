@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+
+- Custom Script connections (Settings, Connect), like Sonarr's: run your own program on a grab, an import, a failure or a health issue. It gets the details as environment variables, including the imported file's full path, so it can, for example, fix the title inside a PDF. [docs/api.md](docs/api.md#custom-scripts) lists the variables and how to change a file safely while its torrent is seeding. ([#8](https://github.com/electrichobo/periodicool/issues/8))
+
 ## [0.4.1] - 2026-12-26
 
 ### Fixed

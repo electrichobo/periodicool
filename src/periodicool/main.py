@@ -50,7 +50,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         apply_verbose(app)
         from periodicool import notify
 
-        app.state.notify = notify.start(app.state.sessions)
+        app.state.notify = notify.start(app.state.sessions, settings=settings)
         from periodicool.web.api import start_commands
 
         start_commands(app)

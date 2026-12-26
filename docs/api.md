@@ -177,3 +177,61 @@ An example `Grab`:
 ```
 
 `python -m periodicool notify test ID` sends a `Test` event from the command line.
+
+## Custom scripts
+
+Settings, Connect, Add connection, Custom Script: PeriodiCool runs a program of yours on the same events, like Sonarr's Custom Script connection. Use it when you need the imported file itself, for example to fix the title inside a PDF.
+
+**Setup**
+
+1. Put the script in a folder PeriodiCool can see, such as `/config/scripts`.
+2. Give it a first line that names its program (`#!/bin/sh`, `#!/usr/bin/env python3`), Unix line endings, and make it executable: `chmod +x`.
+3. Add the connection, enter the script's full path as PeriodiCool sees it, pick the events, and press Test.
+
+**How it runs**
+
+- It runs as PeriodiCool's own user (`PUID`/`PGID`), so it can change or delete library files. PeriodiCool does not check what it does.
+- It may not be inside the library, downloads or import folders, so a downloaded file can never be run.
+- It gets no arguments. The details are environment variables, listed below. PeriodiCool's own keys and secrets are not among them.
+- It runs after the change is saved, one script at a time, and never holds up a grab, an import or a webhook.
+- Exit code 0 means it worked. Any other code shows as failed in the connection list, with the last line the script printed. The end of its output (8 KB) goes to the log.
+- It is stopped at its time limit (300 seconds unless you change it), along with anything it started. PeriodiCool also stops it when it shuts down, and does not run it again.
+- After an import, PeriodiCool updates the size it stores for the issue if the script changed the file.
+- Test runs it with the event type `Test` and no magazine, issue or file, for at most 30 seconds. Let your script exit with 0 for `Test`.
+
+**Variables**
+
+Names are lowercase. A value that is missing or does not apply is empty.
+
+| Variable | What |
+| - | - |
+| `periodicool_eventtype` | The same values as the webhook's `eventType`; an import is `Download` |
+| `periodicool_instancename`, `periodicool_applicationurl` | As in the webhook |
+| `periodicool_magazine_id`, `_title`, `_issn`, `_frequency` | The magazine |
+| `periodicool_issue_key`, `_date`, `_number`, `_volume`, `_special` | The issue. The date is the cover date, `YYYY-MM-DD`; special is `True` or `False` |
+| `periodicool_issuefile_path` | Full path of the imported file |
+| `periodicool_issuefile_relativepath`, `_format`, `_size` | Path inside the library, format, size in bytes |
+| `periodicool_issuefile_hardlinked` | `True` when the file shares its data with another one, usually a torrent that is still seeding |
+| `periodicool_release_title`, `_indexer`, `_size`, `_protocol` | The release |
+| `periodicool_download_client`, `periodicool_download_id` | Where it was downloaded |
+| `periodicool_reason` | Why a download or import failed, or waits for review |
+| `periodicool_health_issue_name`, `_level`, `_message` | The health check |
+
+Release names come from the indexers, so treat them as untrusted: always quote them in a shell script (`"$periodicool_release_title"`) and never pass them to `eval`.
+
+**Changing the file: write a new one, then swap it in**
+
+An imported torrent is usually a hard link: the library file and the file being seeded are the same data on disk. Editing it in place breaks the seed. Write a new file next to it and rename it over the old one, which leaves the seeding copy as it was:
+
+```sh
+#!/bin/sh
+set -eu
+[ "$periodicool_eventtype" = "Download" ] || exit 0
+
+file="$periodicool_issuefile_path"
+your-tool --input "$file" --output "$file.new"
+mv "$file.new" "$file"
+echo "Changed $periodicool_magazine_title $periodicool_issue_date"
+```
+
+Keep the file's name and place, since PeriodiCool looks for it there. The Docker image has `sh` and Python 3 (with pypdf, which PeriodiCool uses itself; its version can change between releases). For anything else, install it in an image of your own.

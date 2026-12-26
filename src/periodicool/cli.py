@@ -450,7 +450,7 @@ WEBHOOK_TRANSPORT = None
 
 
 def cmd_notify_test(session, settings, args, out) -> int:
-    """Send a Test event to one webhook connection (they are added under Settings, Connect)."""
+    """Send a Test event to one connection (they are added under Settings, Connect)."""
     from periodicool import notify
     from periodicool.models import Notification
 
@@ -459,9 +459,12 @@ def cmd_notify_test(session, settings, args, out) -> int:
         print(f"no connection {args.id}", file=out)
         return 2
     payload = notify.base(session, "Test") | {"message": "Test from PeriodiCool."}
-    sent, what = notify.deliver(row, "Test", payload, WEBHOOK_TRANSPORT)
+    sent, what = notify.test(row, payload, WEBHOOK_TRANSPORT, settings)
     notify.record_result(row, sent, what)
-    print(f"{row.name}: {'sent, the webhook ' if sent else 'not sent, '}{what}", file=out)
+    if row.kind == notify.SCRIPT:
+        print(f"{row.name}: {'the script ' if sent else 'failed, '}{what}", file=out)
+    else:
+        print(f"{row.name}: {'sent, the webhook ' if sent else 'not sent, '}{what}", file=out)
     return 0 if sent else 1
 
 

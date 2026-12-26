@@ -109,7 +109,7 @@ PeriodiCool has two styles, and each one comes in light and dark. Pick them in S
 ## Documentation
 
 - [Configuration](docs/configuration.md): environment variables, every Settings tab, backups.
-- [API and webhooks](docs/api.md): the REST API under `/api/v1`, commands, the webhook payload.
+- [API, webhooks and custom scripts](docs/api.md): the REST API under `/api/v1`, commands, the webhook payload, the variables a script gets.
 - [Unraid](docs/unraid.md): installing from the template, paths, first start, common problems.
 
 ## Features
@@ -147,7 +147,7 @@ PeriodiCool has two styles, and each one comes in light and dark. Pick them in S
 - Web UI in a cassette-futurism look, or a quieter Plain style, each with light and dark themes and keyboard navigation.
 - Login (or local-network only), CSRF protection, write-only secrets that never reach the logs.
 - Health and status page, task list, live log, backups and restore.
-- A REST API, and webhook notifications for grabs, imports, failures and health.
+- A REST API, and webhooks or your own custom scripts for grabs, imports, failures and health.
 - Opt-in metadata lookups (Library of Congress, Wikidata, Internet Archive), all off by default.
 - Docker image for amd64 and arm64 that never runs as root, and an Unraid template.
 
@@ -232,7 +232,7 @@ python -m periodicool user reset-password
 
 ### API and webhooks
 
-An API key is generated on first start; Settings, General shows it. The REST API under `/api/v1` (`X-Api-Key`, JSON, commands) and the calendar feed use it. Settings, Connect posts events (grab, import, failures, health and more) as JSON to an address you choose. Both are described in [docs/api.md](docs/api.md).
+An API key is generated on first start; Settings, General shows it. The REST API under `/api/v1` (`X-Api-Key`, JSON, commands) and the calendar feed use it. Settings, Connect posts events (grab, import, failures, health and more) as JSON to an address you choose, or runs a script of yours on them. All of it is described in [docs/api.md](docs/api.md).
 
 ### Metadata lookups (off by default)
 

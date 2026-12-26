@@ -13,18 +13,7 @@
   <p class="field__help">{{ kind_info }}</p>
   {{ text("name", "Name") }}
   {{ switch("enabled", "Enabled") }}
-  <fieldset class="form-section">
-    <legend>Notification triggers</legend>
-    {% for event, label in events.items() %}
-    <div class="field">
-      <label class="switch">{{ label }}
-        <input type="checkbox" role="switch" name="events" value="{{ event }}"{% if event in values.get("events", []) %} checked{% endif %}{% if event_help.get(event) %} aria-describedby="ev-{{ event }}-help"{% endif %}><span class="switch__state" aria-hidden="true"></span>
-      </label>
-      {% if event_help.get(event) %}<span class="field__help" id="ev-{{ event }}-help">{{ event_help[event] }}</span>{% endif %}
-    </div>
-    {% endfor %}
-    {{ switch("include_health_warnings", "Include health warnings", "Off: only health problems are sent. On: warnings too.") }}
-  </fieldset>
+  {% include "settings/_connection_events.html" %}
   {{ text("url", "URL", "Where the events go. PeriodiCool posts JSON there and never follows a redirect.", "url", 'placeholder="https://" required autocomplete="off"') }}
   <div class="field">
     <label class="field__label" for="src-method">Method</label>

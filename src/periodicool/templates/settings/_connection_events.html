@@ -1,0 +1,14 @@
+{# The event switches every kind of connection has. #}
+{% from "settings/_source_fields.html" import switch with context %}
+  <fieldset class="form-section">
+    <legend>Notification triggers</legend>
+    {% for event, label in events.items() %}
+    <div class="field">
+      <label class="switch">{{ label }}
+        <input type="checkbox" role="switch" name="events" value="{{ event }}"{% if event in values.get("events", []) %} checked{% endif %}{% if event_help.get(event) %} aria-describedby="ev-{{ event }}-help"{% endif %}><span class="switch__state" aria-hidden="true"></span>
+      </label>
+      {% if event_help.get(event) %}<span class="field__help" id="ev-{{ event }}-help">{{ event_help[event] }}</span>{% endif %}
+    </div>
+    {% endfor %}
+    {{ switch("include_health_warnings", "Include health warnings", "Off: only health problems are sent. On: warnings too.") }}
+  </fieldset>

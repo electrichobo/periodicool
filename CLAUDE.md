@@ -41,7 +41,7 @@ Self-hosted *arr-style manager for magazines: track titles, find new and back is
 The download client and library usually serve other apps and already hold content. Hard rules:
 
 - **Download client:** only add jobs in PeriodiCool's own category. Only read, change or remove jobs PeriodiCool created (tracked by job ID). Never touch other categories, other jobs, or global client settings.
-- **Files:** never delete library files. Organizing means moving and renaming only. Never overwrite: on a name collision, keep both and send the newcomer to the review queue. Log every move. Provide a dry-run preview.
+- **Files:** never delete library files. Organizing means moving and renaming only. Never overwrite: on a name collision, keep both and send the newcomer to the review queue. Log every move. Provide a dry-run preview. A Custom Script is the user's own and may change files; PeriodiCool itself never edits or deletes them.
 - **Indexer limits:** usenet indexers cap daily API hits and grabs. Discover via RSS first; rate-limit searches with backoff; never loop. Searches are always live (no result cache; maintainer's call 2026-10-23), so keep the number of queries per search small. Show remaining limits if Prowlarr exposes them.
 - **Permissions:** never run as root in the container. Honor `PUID`/`PGID` (default 99/100 for Unraid) and `UMASK` (default 002).
 
@@ -109,7 +109,7 @@ If a title returns no usable results, record that in `PROGRESS.md` and move on.
 - Settings in the database, edited in the UI. Only paths, `PUID`, `PGID`, `UMASK`, `TZ` and the signing secret come from the environment. Indexer and download client API keys are stored with their list entries in the database: write-only in the UI, never logged, included in backups. `PROWLARR_API_KEY` and `SABNZBD_API_KEY` remain a fallback for the first Prowlarr and SABnzbd entry.
 - Container paths: `/config` (DB, settings), `/library`, `/downloads` (the download client's completed folder for PeriodiCool's category, mounted at the same path the client uses where possible; support remote path mapping otherwise), optional `/import` drop folder. `/health` endpoint.
 - Background jobs: RSS sync every 15 minutes, download monitor by job ID, scheduled Wanted searches with backoff, periodic library rescan.
-- Login on by default (one admin, hashed password, CSRF on forms); option to disable for LAN-only use. REST API under `/api/v1` with an API key. Decision log viewable in the UI; never log secrets. Optional generic webhook notifications (Sonarr's Webhook connection: JSON events to a user-entered URL); no app-specific integrations such as Discord.
+- Login on by default (one admin, hashed password, CSRF on forms); option to disable for LAN-only use. REST API under `/api/v1` with an API key. Decision log viewable in the UI; never log secrets. Optional generic notifications, as in Sonarr: Webhook (JSON events to a user-entered URL) and Custom Script (runs the user's own program, never through a shell, never from the library, downloads or import folders, never with our keys in its environment); no app-specific integrations such as Discord.
 
 ## Build order
 
