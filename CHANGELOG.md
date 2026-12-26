@@ -4,6 +4,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-26
+
 ### Fixed
 
 - qBittorrent 5.2: the test failed with "refused the username or password" even when they were right, and torrents could not be added, because 5.2 changed its answers. Older versions keep working. ([#7](https://github.com/electrichobo/periodicool/issues/7))
@@ -274,7 +276,8 @@ First release.
 - File names PeriodiCool writes are read back correctly: tracked titles are recognized first, so "2600 - The Hacker Quarterly - 2026-Autumn" no longer loses its leading number, and year-first season labels parse. Agreeing clues in a name (an issue number that fits the month) are noted and preferred when ranking releases.
 - Migrations run with SQLite foreign keys off, so rebuilding a table can no longer cascade-delete rows in other tables.
 
-[Unreleased]: https://github.com/electrichobo/periodicool/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/electrichobo/periodicool/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/electrichobo/periodicool/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/electrichobo/periodicool/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/electrichobo/periodicool/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/electrichobo/periodicool/compare/v0.3.1...v0.3.2

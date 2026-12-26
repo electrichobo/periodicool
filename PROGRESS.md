@@ -177,7 +177,7 @@ Handoff notes between sessions. Read at the start, update at the end.
   - `clients/qbittorrent.py`: `_session_cookie` keeps the cookie's own name (5.1 allows renaming it), `_headers` keeps every Set-Cookie header, `_was_added` reads both answers, `redact` hides the new cookie. `FakeQbit(v52=True)` answers like 5.2.
   - 401 also means a failed CSRF or host header check in any version, so the message mentions it.
   - Not tried against a real qBittorrent here; a commenter on #7 runs 5.2.3 and offered to test.
-  - Not released yet. #7 is open on GitHub.
+  - **v0.4.1 tagged 2026-12-26** with this fix. #7 is still open on GitHub.
 
 ## Next
 
