@@ -183,8 +183,8 @@ Handoff notes between sessions. Read at the start, update at the end.
   - `notify.py`: a `Notification` with `kind="script"` (no migration: `url` is empty, `settings` holds `path` and `timeout_s`). `Sender` has one worker for webhooks and one for scripts. `run_scripts` holds no database session while a script runs, then stores the result and re-checks `Issue.file_size`. `notify.test` is the Test button and `notify test ID`.
   - UI: `_script_form.html` and `_connection_events.html` (event switches shared with the webhook form). The kind is fixed once saved. A note shows when Login is off.
   - Not done, on purpose: arguments, events for files a library scan moves (webhooks have none either), PeriodiCool writing PDF titles itself.
-  - Browser-checked in both styles, light and dark, at phone width. The executable bit, the first-line message and links are only tested on Linux (CI); on this branch that has not run yet.
-  - Not released yet. #8 is open on GitHub.
+  - Browser-checked in both styles, light and dark, at phone width. The executable bit, the first-line message and links are only tested on Linux (CI), where they pass.
+  - **v0.5.0 tagged 2026-12-26** with this feature. Not tried on the maintainer's server yet. #8 is still open on GitHub.
 
 ## Next
 

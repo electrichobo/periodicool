@@ -4,9 +4,11 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
 ### Added
 
-- Custom Script connections (Settings, Connect), like Sonarr's: run your own program on a grab, an import, a failure or a health issue. It gets the details as environment variables, including the imported file's full path, so it can, for example, fix the title inside a PDF. [docs/api.md](docs/api.md#custom-scripts) lists the variables and how to change a file safely while its torrent is seeding. ([#8](https://github.com/electrichobo/periodicool/issues/8))
+- Custom Script connections (Settings, Connect), like Sonarr's: run your own program on a grab, an import, a failure or a health issue. It gets the details as environment variables, including the imported file's full path, so it can, for example, fix the title inside a PDF. [docs/api.md](https://github.com/electrichobo/periodicool/blob/main/docs/api.md#custom-scripts) lists the variables and how to change a file safely while its torrent is seeding. ([#8](https://github.com/electrichobo/periodicool/issues/8))
 
 ## [0.4.1] - 2026-12-26
 
@@ -280,7 +282,8 @@ First release.
 - File names PeriodiCool writes are read back correctly: tracked titles are recognized first, so "2600 - The Hacker Quarterly - 2026-Autumn" no longer loses its leading number, and year-first season labels parse. Agreeing clues in a name (an issue number that fits the month) are noted and preferred when ranking releases.
 - Migrations run with SQLite foreign keys off, so rebuilding a table can no longer cascade-delete rows in other tables.
 
-[Unreleased]: https://github.com/electrichobo/periodicool/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/electrichobo/periodicool/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/electrichobo/periodicool/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/electrichobo/periodicool/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/electrichobo/periodicool/compare/v0.3.3...v0.4.0
 [0.3.3]: https://github.com/electrichobo/periodicool/compare/v0.3.2...v0.3.3
